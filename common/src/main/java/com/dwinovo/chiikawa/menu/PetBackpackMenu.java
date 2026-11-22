@@ -49,13 +49,15 @@ public class PetBackpackMenu extends AbstractContainerMenu {
     public static final int PLAYER_INV_Y = 79;
     public static final int HOTBAR_Y = 137;
     /**
-     * The pet's armour, in the card's left column with the hand: a chestplate over the hand and boots under it, each a
-     * pixel clear of the hand's well and of the card's line below, so that none of the three stands on another and the
-     * bag is left to itself under the line.
+     * The pet's armour, on the equipment tab, in the card under the section's title: a chestplate and boots side by side.
+     * The hand and the bag are on the other tab, and there is nothing of the armour's where they are.
      */
-    public static final int ARMOR_X = MAINHAND_X;
-    public static final int CHESTPLATE_Y = MAINHAND_Y - SLOT_PITCH + 1;
-    public static final int BOOTS_Y = MAINHAND_Y + SLOT_PITCH - 1;
+    public static final int CHESTPLATE_X = 12;
+    public static final int BOOTS_X = CHESTPLATE_X + SLOT_PITCH + 4;
+    public static final int ARMOR_Y = 94;
+    /** What a tab button is pressed with: the bag tab, and the equipment tab. */
+    public static final int TAB_BAG = 0;
+    public static final int TAB_EQUIPMENT = 1;
 
     private final AbstractPet pet;
     private final Level level;
@@ -63,6 +65,8 @@ public class PetBackpackMenu extends AbstractContainerMenu {
     private final int petSlotCount;
     /** Where the pet's armour starts in the menu's slots: after everything else, so no other slot's place has moved. */
     private final int armorStart;
+    /** Whether the equipment tab is the one open, on this side: the client's and the server's are told the same. */
+    private boolean equipmentTab;
     /** Which entity the pet is, fixed when the menu is opened; the client finds the pet in its level by it. */
     private final int petId;
     /** How often the server tells the player who has the menu open what the pet would do next and why it is not at work. */
@@ -118,12 +122,12 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         this.petSlotCount = handler.getContainerSize();
         // Avoid SimpleContainer.startOpen to keep cross-loader bytecode free of ContainerUser.
         if (petSlotCount > 0) {
-            this.addSlot(new Slot(handler, AbstractPet.MAINHAND_SLOT, MAINHAND_X, MAINHAND_Y));
+            this.addSlot(new PageSlot(handler, AbstractPet.MAINHAND_SLOT, MAINHAND_X, MAINHAND_Y));
             this.addSlot(new BagSlot(handler, BAG_X, BAG_Y));
             int slot = AbstractPet.BAG_SLOT + 1;
             for (int row = 0; slot < Math.min(petSlotCount, AbstractPet.BACKPACK_SIZE); row++) {
                 for (int col = 0; col < GRID_COLUMNS && slot < AbstractPet.BACKPACK_SIZE; col++) {
-                    this.addSlot(new Slot(handler, slot++,
+                    this.addSlot(new PageSlot(handler, slot++,
                         PET_GRID_X + col * SLOT_PITCH, PET_GRID_Y + row * SLOT_PITCH));
                 }
             }
@@ -149,8 +153,8 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         // What the pet wears. The client's menu has no pet in hand and lays out the same three all the same.
         SimpleContainer worn = pet != null ? pet.getArmor() : new SimpleContainer(AbstractPet.ARMOR_SLOTS);
         this.armorStart = this.slots.size();
-        this.addSlot(new ArmorSlot(worn, AbstractPet.ARMOR_CHEST, EquipmentSlot.CHEST, ARMOR_X, CHESTPLATE_Y));
-        this.addSlot(new ArmorSlot(worn, AbstractPet.ARMOR_FEET, EquipmentSlot.FEET, ARMOR_X, BOOTS_Y));
+        this.addSlot(new ArmorSlot(worn, AbstractPet.ARMOR_CHEST, EquipmentSlot.CHEST, CHESTPLATE_X, ARMOR_Y));
+        this.addSlot(new ArmorSlot(worn, AbstractPet.ARMOR_FEET, EquipmentSlot.FEET, BOOTS_X, ARMOR_Y));
     }
 
     /**
@@ -211,8 +215,43 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         return slot instanceof ArmorSlot armor ? armor.kind : -1;
     }
 
-    /** Where one piece of the pet's armour goes: that piece, and nothing else, one at a time. */
-    private static final class ArmorSlot extends Slot {
+    /** @return whether the equipment tab is the one open */
+    public boolean onEquipmentTab() {
+        return equipmentTab;
+    }
+
+    /** Opens the equipment tab, or the bag tab: the slots of the other are not there, to be seen or pressed. */
+    public void showEquipmentTab(boolean equipment) {
+        this.equipmentTab = equipment;
+    }
+
+    /**
+     * A tab button was pressed: the screen has opened the tab on its own side and tells the server, which opens the same, so
+     * that the slots that are there are the same on both.
+     */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == TAB_BAG || id == TAB_EQUIPMENT) {
+            this.equipmentTab = id == TAB_EQUIPMENT;
+            return true;
+        }
+        return super.clickMenuButton(player, id);
+    }
+
+    /** One of the pet's own slots on the bag tab: it is there, and can be pressed, only while that tab is open. */
+    private final class PageSlot extends Slot {
+        private PageSlot(SimpleContainer container, int index, int x, int y) {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return !equipmentTab;
+        }
+    }
+
+    /** Where one piece of the pet's armour goes: that piece, and nothing else, one at a time. Only on the equipment tab. */
+    private final class ArmorSlot extends Slot {
         private final int kind;
         private final EquipmentSlot equips;
 
@@ -225,6 +264,11 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == equips;
+        }
+
+        @Override
+        public boolean isActive() {
+            return equipmentTab;
         }
 
         @Override
@@ -255,6 +299,11 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         }
 
         @Override
+        public boolean isActive() {
+            return !equipmentTab;
+        }
+
+        @Override
         public int getMaxStackSize() {
             return 1;
         }
@@ -280,7 +329,7 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         @Override
         public boolean isActive() {
             AbstractPet wearer = pet();
-            return wearer != null && wearer.isWearingBag();
+            return !equipmentTab && wearer != null && wearer.isWearingBag();
         }
     }
 

@@ -77,11 +77,13 @@ public final class PetScreenLayout {
     // ---- the pet's card -----------------------------------------------------------
 
     /**
-     * The card the pet's own slots are in, the hand and the fifteen, then a line across it, then the bag and the bag's ten.
-     * Down its left side, where the hand and the bag are, are the pet's three pieces of armour: a helmet over the hand, a
-     * chestplate under it, and boots under the bag.
+     * The card the pet's own slots are in: on the bag tab the hand and the fifteen, then a line across it, then the bag and
+     * the bag's ten; on the equipment tab what the pet wears. The two tabs are over its top edge, at the right.
      */
     public static final Rect PET_CARD = new Rect(4, 74, 120, 102);
+
+    /** The two tabs, bag and equipment, a segmented control standing on the card's top edge at its right. */
+    public static final Rect TABS = new Rect(PET_CARD.right() - 64, PET_CARD.y() - Segments.HEIGHT + 2, 64, Segments.HEIGHT);
     public static final int CARD_DIVIDER_Y = 133;
 
     // ---- the auto-pickup row ------------------------------------------------------

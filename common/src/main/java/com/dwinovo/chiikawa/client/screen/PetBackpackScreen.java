@@ -4,6 +4,9 @@ import com.dwinovo.chiikawa.client.ui.mc.GuiSurface;
 import com.dwinovo.chiikawa.entity.AbstractPet;
 import com.dwinovo.chiikawa.menu.PetBackpackMenu;
 import com.dwinovo.chiikawa.ui.Ui;
+import com.dwinovo.chiikawa.ui.widget.Segments;
+import com.dwinovo.chiikawa.ui.Rect;
+import com.dwinovo.chiikawa.client.ui.mc.UiButton;
 import com.dwinovo.chiikawa.ui.UiTheme;
 import com.dwinovo.chiikawa.ui.widget.Banner;
 import com.dwinovo.chiikawa.ui.widget.Tooltip;
@@ -41,6 +44,31 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
         this.topPos = PetScreenLayout.top(this.height);
         header.buttons(this.leftPos, this.topPos, this.font::width, this::pet).forEach(this::addRenderableWidget);
         addRenderableWidget(pickUpRow.button(this.leftPos, this.topPos, this::pet));
+        // The two tabs over the card's top edge: a button over each cell of the control that backpackPage draws.
+        List<String> names = BackpackPage.tabNames();
+        List<Rect> cells = Segments.cells(this.font::width, names,
+            PetScreenLayout.TABS.offset(this.leftPos, this.topPos));
+        for (int tab = 0; tab < cells.size(); tab++) {
+            int pressed = tab;
+            addRenderableWidget(UiButton.over(cells.get(tab), Component.literal(names.get(tab)),
+                () -> openTab(pressed)));
+        }
+    }
+
+    /**
+     * Opens a tab: here, at once, and on the server, which is told and opens the same, so that the slots that are there are
+     * the same on both and the screen's own pressing of one is the server's.
+     */
+    private void openTab(int tab) {
+        boolean equipment = tab == PetBackpackMenu.TAB_EQUIPMENT;
+        if (this.menu.onEquipmentTab() == equipment) {
+            return;
+        }
+        this.menu.showEquipmentTab(equipment);
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, tab);
+        }
     }
 
     private AbstractPet pet() {
@@ -72,7 +100,7 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
             return;
         }
         header.draw(graphics, surface, x, y, pet, this.menu, mouseX, mouseY);
-        backpackPage.draw(surface, x, y, this.menu);
+        backpackPage.draw(surface, x, y, this.menu, mouseX, mouseY);
         pickUpRow.draw(surface, x, y, pet.getRules(), mouseX, mouseY);
     }
 
