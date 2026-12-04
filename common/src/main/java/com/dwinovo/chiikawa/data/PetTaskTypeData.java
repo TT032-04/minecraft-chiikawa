@@ -22,6 +22,7 @@ public final class PetTaskTypeData {
     public static final ResourceLocation RANGED_HUNTING = id("ranged_hunting");
     public static final ResourceLocation LANCE_HUNTING = id("lance_hunting");
     public static final ResourceLocation ADVANCED_WEEDING = id("advanced_weeding");
+    public static final ResourceLocation HARVESTING = id("harvesting");
     /** The level a board reaches before it dares put hunting up. */
     private static final int HUNTING_LEVEL = 2;
     /** The weeding licence grade, or better, a pet needs to take the bigger weeding slips. */
@@ -37,7 +38,11 @@ public final class PetTaskTypeData {
             // mushrooms is not among them: mushrooms are only there to pick at night, so a
             // slip for them left a farmer standing about all day waiting for the dark.
             WEEDING, new PetTaskType(JobIds.FARMER, WorkData.WEED_PULLED, vanilla("grass"),
-                UniformInt.of(8, 16), reward(WEEDING), 5, BoardLevels.FIRST_LEVEL, Optional.empty()),
+                UniformInt.of(8, 16), reward(WEEDING), 2, BoardLevels.FIRST_LEVEL, Optional.empty()),
+            // Reaping ripe crops, counted by the harvest work. It is the farmer's main slip, so it comes up
+            // more often than weeding does and a farmer's board is no longer mostly weeds.
+            HARVESTING, new PetTaskType(JobIds.FARMER, WorkData.CROP_HARVESTED, vanilla("wheat"),
+                UniformInt.of(6, 12), reward(HARVESTING), 3, BoardLevels.FIRST_LEVEL, Optional.empty()),
             // Seconds of music.
             STREET_PERFORMANCE, new PetTaskType(JobIds.MUSICIAN, WorkData.PLAY_MUSIC_SECOND, vanilla("note_block"),
                 UniformInt.of(120, 240), reward(STREET_PERFORMANCE), 1, BoardLevels.FIRST_LEVEL, Optional.empty()),
@@ -54,7 +59,7 @@ public final class PetTaskTypeData {
             // the weeding licence or better: what the licence is for, beyond a little more
             // for every slip. Goes up on a board paid up as far as hunting.
             ADVANCED_WEEDING, new PetTaskType(JobIds.FARMER, WorkData.WEED_PULLED, vanilla("tall_grass"),
-                UniformInt.of(16, 32), reward(ADVANCED_WEEDING), 2, HUNTING_LEVEL,
+                UniformInt.of(16, 32), reward(ADVANCED_WEEDING), 1, HUNTING_LEVEL,
                 Optional.of(new LicenceRequirement(QualificationData.WEEDING, ADVANCED_WEEDING_RANK)))
         );
     }

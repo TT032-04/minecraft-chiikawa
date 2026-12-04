@@ -68,7 +68,7 @@ class LanguageDataUiTranslationTest {
         for (String locale : LanguageData.LOCALES) {
             Map<String, String> translations = collect(locale);
             for (ResourceLocation type : List.of(PetTaskTypeData.WEEDING, PetTaskTypeData.STREET_PERFORMANCE,
-                    PetTaskTypeData.MELEE_HUNTING, PetTaskTypeData.RANGED_HUNTING)) {
+                    PetTaskTypeData.MELEE_HUNTING, PetTaskTypeData.RANGED_HUNTING, PetTaskTypeData.HARVESTING)) {
                 String key = "pet_task." + type.getNamespace() + "." + type.getPath();
                 assertTrue(translations.containsKey(key), () -> locale + " is missing " + key);
                 assertTrue(translations.containsKey(key + ".amount"), () -> locale + " is missing " + key + ".amount");

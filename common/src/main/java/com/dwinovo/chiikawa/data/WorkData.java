@@ -52,6 +52,8 @@ public final class WorkData {
     public static final ResourceLocation WEED_PULLED = id("weed");
     /** One mushroom picked. */
     public static final ResourceLocation MUSHROOM_PICKED = id("pick_mushroom");
+    /** One ripe crop reaped, which a harvesting slip counts. */
+    public static final ResourceLocation CROP_HARVESTED = id("harvest");
 
     private WorkData() {
     }
@@ -64,7 +66,9 @@ public final class WorkData {
             Set.of(Ground.SELF, Ground.OWNER, Ground.NEARBY)));
         Optional<WorkTarget> hunt = Optional.of(new WorkTarget.Foe("no_attack_target", Set.of(Ground.HUNT)));
         Map<ResourceLocation, Work<?, ?>> works = new HashMap<>(Map.ofEntries(
-            Map.entry(HARVEST, new Work<>(WorkActions.HARVEST_BLOCK, ErrandCategory.WORK, Optional.empty(), List.of(),
+            // Reaping names a counter so that a harvesting slip can count it. It asks for no slip: a farmer still
+            // reaps what is ripe without one, and a slip only makes it the work the pet picks first.
+            Map.entry(HARVEST, new Work<>(WorkActions.HARVEST_BLOCK, ErrandCategory.WORK, Optional.of(CROP_HARVESTED), List.of(),
                 Optional.of(new WorkTarget.RipeCrop("no_crop")), Optional.empty())),
             Map.entry(PLANT, new Work<>(WorkActions.PLANT_BLOCK, ErrandCategory.WORK, Optional.empty(), List.of(),
                 Optional.of(new WorkTarget.PlantableSoil("no_farmland")), Optional.empty())),
