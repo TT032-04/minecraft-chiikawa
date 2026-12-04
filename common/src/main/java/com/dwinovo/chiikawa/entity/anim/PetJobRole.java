@@ -7,7 +7,8 @@ public enum PetJobRole {
     FENCER,
     ARCHER,
     MUSICIAN,
-    LANCER;
+    LANCER,
+    LUMBERJACK;
 
     public static PetJobRole fromId(int jobId) {
         return switch (jobId) {
@@ -16,6 +17,7 @@ public enum PetJobRole {
             case 3 -> ARCHER;
             case 4 -> MUSICIAN;
             case 5 -> LANCER;
+            case 6 -> LUMBERJACK;
             default -> NONE;
         };
     }

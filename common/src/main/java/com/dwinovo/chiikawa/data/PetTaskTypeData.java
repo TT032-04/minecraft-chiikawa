@@ -23,6 +23,7 @@ public final class PetTaskTypeData {
     public static final ResourceLocation LANCE_HUNTING = id("lance_hunting");
     public static final ResourceLocation ADVANCED_WEEDING = id("advanced_weeding");
     public static final ResourceLocation HARVESTING = id("harvesting");
+    public static final ResourceLocation LOGGING = id("logging");
     /** The level a board reaches before it dares put hunting up. */
     private static final int HUNTING_LEVEL = 2;
     /** The weeding licence grade, or better, a pet needs to take the bigger weeding slips. */
@@ -43,6 +44,9 @@ public final class PetTaskTypeData {
             // more often than weeding does and a farmer's board is no longer mostly weeds.
             HARVESTING, new PetTaskType(JobIds.FARMER, WorkData.CROP_HARVESTED, vanilla("wheat"),
                 UniformInt.of(6, 12), reward(HARVESTING), 3, BoardLevels.FIRST_LEVEL, Optional.empty()),
+            // Whole trees for the lumberjack's slip, counted in logs.
+            LOGGING, new PetTaskType(JobIds.LUMBERJACK, WorkData.LOG_FELLED, vanilla("oak_log"),
+                UniformInt.of(8, 16), reward(LOGGING), 3, BoardLevels.FIRST_LEVEL, Optional.empty()),
             // Seconds of music.
             STREET_PERFORMANCE, new PetTaskType(JobIds.MUSICIAN, WorkData.PLAY_MUSIC_SECOND, vanilla("note_block"),
                 UniformInt.of(120, 240), reward(STREET_PERFORMANCE), 1, BoardLevels.FIRST_LEVEL, Optional.empty()),

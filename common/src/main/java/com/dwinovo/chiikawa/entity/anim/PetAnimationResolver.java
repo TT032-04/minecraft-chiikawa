@@ -75,6 +75,7 @@ public final class PetAnimationResolver {
                 case ARCHER -> List.of("work_idle_archer", "idle");
                 case MUSICIAN -> List.of("work_idle_musician", "idle");
                 case LANCER -> List.of("work_idle_lancer", "work_idle_fencer", "idle");
+                case LUMBERJACK -> List.of("work_idle_lumberjack", "work_idle_farmer", "idle");
                 case NONE -> IDLE;
             };
         }

@@ -90,11 +90,13 @@ public final class ErrandSettingsData {
             entry(ErrandIds.PICK_UP_ITEM, errand(30, 0.4F, HALF_A_MINUTE,
                 Rests.of(NONE, RestSpec.ticksPerSubject(40), NONE), new ErrandTunings.PickUp(0.7F, 1.5, 400, 0))),
             entry(WorkData.HARVEST, errand(50, 0.6F, HALF_A_MINUTE, blockWork, reaping)),
+            // A tree is felled whole, so the wear of the axe is for the tree and not for each log.
+            entry(WorkData.FELL, errand(50, 0.6F, HALF_A_MINUTE, blockWork, reaping)),
             // The farmer's strict order: harvest, then plant, then deliver.
             entry(WorkData.PLANT, errand(50, 0.6F, HALF_A_MINUTE, blockWork, new ErrandTunings.PlantBlock(0.8F, 3.0, 0))
                 .yieldingTo(WorkData.HARVEST)),
             entry(WorkData.DELIVER, errand(50, 0.6F, 3000, blockWork, new ErrandTunings.Deliver(0.8F, 2, 3.0, 0))
-                .yieldingTo(WorkData.HARVEST, WorkData.PLANT)),
+                .yieldingTo(WorkData.HARVEST, WorkData.PLANT, WorkData.FELL)),
             entry(WorkData.WEED, errand(50, 0.5F, HALF_A_MINUTE, blockWork, byHand)),
             entry(WorkData.PICK_MUSHROOM, errand(50, 0.5F, HALF_A_MINUTE, blockWork, byHand)),
             entry(WorkData.MELEE, errand(80, 0.8F, A_DAY, giveUp(20), footwork).startingWith(VoiceMoment.HUNT)),

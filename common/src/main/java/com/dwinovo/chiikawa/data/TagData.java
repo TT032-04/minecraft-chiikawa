@@ -65,6 +65,8 @@ public final class TagData {
             InitItems.RAKKO_SWORD.get());
         tags.add(InitTag.ENTITY_ARCHER_TOOLS, Items.BOW);
         tags.add(InitTag.ENTITY_LANCER_TOOLS, Items.TRIDENT);
+        tags.add(InitTag.ENTITY_LUMBERJACK_TOOLS,
+            Items.WOODEN_AXE, Items.STONE_AXE, Items.IRON_AXE, Items.GOLDEN_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE);
         tags.add(InitTag.ENTITY_MUSICIAN_TOOLS, InitItems.MUSIC_BOX.get());
         tags.add(InitTag.ENTITY_TAME_FOODS,
             Items.APPLE, Items.BAKED_POTATO, Items.BREAD, Items.CARROT, Items.COOKED_BEEF, Items.COOKED_CHICKEN, Items.COOKED_COD,
@@ -86,6 +88,8 @@ public final class TagData {
         tags.addOptionalTag(InitTag.ENTITY_PLANT_CROPS, new ResourceLocation("forge", "seeds"));
         tags.add(InitTag.ENTITY_DELIVER_ITEMS,
             Items.WHEAT, Items.BEETROOT, Items.POTATO, Items.CARROT, Items.MELON_SLICE, Items.PUMPKIN);
+        // What a lumberjack fells, put away in the same chests as the crop.
+        tags.addOptionalTag(InitTag.ENTITY_DELIVER_ITEMS, new ResourceLocation("minecraft", "logs"));
         // Emeralds, as the villagers have it; a pack can make money of anything.
         tags.add(InitTag.CURRENCY, Items.EMERALD);
         // Something to share, starting with the hamburg steak Rakko treats the others to in

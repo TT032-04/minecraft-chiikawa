@@ -30,6 +30,9 @@ public final class JobWorkData {
             JobIds.MUSICIAN, new JobWork(List.of(WorkData.PLAY_MUSIC), Optional.empty()),
             // A lancer fights as a fencer does, with a trident in its hand, and throws it at what is some way off.
             JobIds.LANCER, new JobWork(List.of(WorkData.THROW, WorkData.MELEE, WorkData.HUNT_THROW, WorkData.HUNT_MELEE),
-                Optional.empty()));
+                Optional.empty()),
+            // A lumberjack looks further round than a farmer does, and a good deal higher, for a tree is tall: it fells
+            // what it finds and puts the logs away in a chest.
+            JobIds.LUMBERJACK, new JobWork(List.of(WorkData.FELL, WorkData.DELIVER), Optional.of(new Sight(8, 6, 16.0, 30, 3))));
     }
 }

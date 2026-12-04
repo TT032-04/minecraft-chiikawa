@@ -105,6 +105,7 @@ public final class LanguageData {
                 "近身讨伐", "远程讨伐", "%s只", "高级除草");
             addLancerTranslations(adder, "枪术师", "枪术师工具", "枪术讨伐", "%s只", "投掷三叉戟", "巡逻投掷三叉戟");
             addHarvestingTranslations(adder, "收割", "%s株");
+            addLumberjackTranslations(adder, "伐木工", "伐木工工具", "伐木", "%s根", "砍树", "附近没有可以砍的树");
             addArmorTranslations(adder, "头盔：像帽子一样戴在头顶", "胸甲：穿在身上", "靴子：穿在脚上");
             addTabTranslations(adder, "背包", "装备", "护甲");
             addRakkoSwordTooltip(adder, "当 Rakko 装备时：攻击伤害 11，攻击速度 1.6");
@@ -357,6 +358,7 @@ public final class LanguageData {
                 "近接討伐", "遠距離討伐", "%s体", "上級草むしり");
             addLancerTranslations(adder, "槍使い", "槍使いの道具", "槍討伐", "%s体", "トライデントを投げる", "見回ってトライデントを投げる");
             addHarvestingTranslations(adder, "収穫", "%s本");
+            addLumberjackTranslations(adder, "木こり", "木こりの道具", "伐採", "%s本", "木を切る", "近くに切れる木がない");
             addArmorTranslations(adder, "ヘルメット：帽子のように頭の上にのります", "チェストプレート：体に着けた姿で見えます", "ブーツ：足に履いた姿で見えます");
             addTabTranslations(adder, "かばん", "装備", "防具");
             addRakkoSwordTooltip(adder, "ラッコが装備すると：攻撃ダメージ 11、攻撃速度 1.6");
@@ -614,6 +616,7 @@ public final class LanguageData {
                 "Caça a Monstros", "Tiro em Monstros", "%s abatidos", "Capina Avançada");
             addLancerTranslations(adder, "Lanceiro", "Ferramentas de Lanceiro", "Caça com Lança", "%s abatidos", "Arremessando o tridente", "Arremessando o tridente em patrulha");
             addHarvestingTranslations(adder, "Colheita", "%s colheitas");
+            addLumberjackTranslations(adder, "Lenhador", "Ferramentas de Lenhador", "Corte de Árvores", "%s toras", "Derrubando uma árvore", "Nenhuma árvore para derrubar por perto");
             addArmorTranslations(adder, "Capacete: fica sobre a cabeça como um chapéu", "Peitoral: aparece vestido no corpo", "Botas: aparecem calçadas nos pés");
             addTabTranslations(adder, "Bolsa", "Kit", "Armadura");
             addRakkoSwordTooltip(adder, "Quando Rakko o empunha: 11 de dano de ataque e 1,6 de velocidade de ataque");
@@ -868,6 +871,7 @@ public final class LanguageData {
                 "근접 토벌", "원거리 토벌", "%s마리", "상급 잡초 뽑기");
             addLancerTranslations(adder, "창술사", "창술사 도구", "창 토벌", "%s마리", "삼지창 던지기", "순찰하며 삼지창 던지기");
             addHarvestingTranslations(adder, "작물 수확", "작물 %s개");
+            addLumberjackTranslations(adder, "벌목가", "벌목가 도구", "벌목", "통나무 %s개", "나무 베기", "근처에 벨 나무가 없어");
             addArmorTranslations(adder, "투구: 모자처럼 머리 위에 얹혀 보여요", "갑옷: 몸에 입은 모습으로 보여요", "신발: 발에 신은 모습으로 보여요");
             addTabTranslations(adder, "가방", "장비", "방어구");
             addRakkoSwordTooltip(adder, "랏코가 장착하면: 공격피해 11, 공격속도 1.6");
@@ -1125,6 +1129,7 @@ public final class LanguageData {
                 "Monster Hunting", "Monster Shooting", "%s slain", "Advanced Weeding");
             addLancerTranslations(adder, "Lancer", "Lancer Tools", "Lance Hunting", "%s slain", "Throwing the trident", "Patrolling to throw the trident");
             addHarvestingTranslations(adder, "Harvesting", "%s crops");
+            addLumberjackTranslations(adder, "Lumberjack", "Lumberjack Tools", "Logging", "%s logs", "Felling a tree", "No tree to fell nearby");
             addArmorTranslations(adder, "Helmet: sits on its head like a hat", "Chestplate: shows worn on its body", "Boots: show worn on its feet");
             addTabTranslations(adder, "Bag", "Gear", "Armor");
             addRakkoSwordTooltip(adder, "When Rakko wields it: 11 attack damage, 1.6 attack speed");
@@ -1677,6 +1682,17 @@ public final class LanguageData {
         adder.add("tag.item.chiikawa.entity_lancer_tools", tools);
         adder.add("pet_task.chiikawa.lance_hunting", lanceHunting);
         adder.add("pet_task.chiikawa.lance_hunting.amount", huntingAmount);
+    }
+
+    /** The lumberjack: its job, the tag of what it wields, its logging slip, and what it is doing and why it cannot. */
+    private static void addLumberjackTranslations(Adder adder, String job, String tools, String logging, String loggingAmount,
+            String felling, String noTree) {
+        adder.add("tooltip.chiikawa.pet_job.lumberjack", job);
+        adder.add("tag.item.chiikawa.entity_lumberjack_tools", tools);
+        adder.add("pet_task.chiikawa.logging", logging);
+        adder.add("pet_task.chiikawa.logging.amount", loggingAmount);
+        adder.add("intent.chiikawa.fell", felling);
+        adder.add("intent.chiikawa.fail.no_tree", noTree);
     }
 
     /** The harvesting slip, which a farmer counts in the crops it reaps. */

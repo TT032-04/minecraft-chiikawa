@@ -42,6 +42,7 @@ class ErrandSettingsDataTest {
         Map.entry(ErrandIds.TAKE_TASK, 50),
         Map.entry(ErrandIds.SHOP, 50),
         Map.entry(WorkData.HARVEST, 50),
+        Map.entry(WorkData.FELL, 50),
         Map.entry(WorkData.PLANT, 50),
         Map.entry(WorkData.DELIVER, 50),
         Map.entry(WorkData.WEED, 50),
@@ -85,6 +86,7 @@ class ErrandSettingsDataTest {
         Map.entry(ErrandIds.TAKE_TASK, 0.7F),
         Map.entry(ErrandIds.SHOP, 0.65F),
         Map.entry(WorkData.HARVEST, 0.6F),
+        Map.entry(WorkData.FELL, 0.6F),
         Map.entry(WorkData.PLANT, 0.6F),
         Map.entry(WorkData.DELIVER, 0.6F),
         Map.entry(WorkData.WEED, 0.5F),
@@ -160,7 +162,7 @@ class ErrandSettingsDataTest {
 
         assertEquals(Map.of(
             WorkData.PLANT, List.of(WorkData.HARVEST),
-            WorkData.DELIVER, List.of(WorkData.HARVEST, WorkData.PLANT),
+            WorkData.DELIVER, List.of(WorkData.HARVEST, WorkData.PLANT, WorkData.FELL),
             ErrandIds.GIFT_OWNER, List.of(WorkData.MELEE, WorkData.RANGED, ErrandIds.DEFEND_SELF)), yields);
     }
 

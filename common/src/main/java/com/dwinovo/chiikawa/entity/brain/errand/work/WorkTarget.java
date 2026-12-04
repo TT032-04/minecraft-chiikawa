@@ -5,6 +5,7 @@ import com.dwinovo.chiikawa.entity.brain.combat.Ground;
 import com.dwinovo.chiikawa.entity.brain.errand.view.AttackTarget;
 import com.dwinovo.chiikawa.entity.brain.errand.view.PetView;
 import com.dwinovo.chiikawa.utils.Deliveries;
+import com.dwinovo.chiikawa.utils.Trees;
 import com.dwinovo.chiikawa.utils.Utils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -190,6 +191,36 @@ public sealed interface WorkTarget {
     }
 
     /**
+     * The foot of a tree that grew by itself: a log of a tag standing on the ground with leaves nobody placed on the
+     * logs joined to it, see {@link Trees}. A log in a building is not one, so a pet that fells trees leaves what its
+     * owner built alone.
+     *
+     * @param logs the tag of the blocks that are logs
+     * @param missing the reason key when the pet has seen none
+     */
+    record Tree(TagKey<Block> logs, String missing) implements BlockTarget {
+        static final MapCodec<Tree> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            TagKey.hashedCodec(Registries.BLOCK).fieldOf("blocks").forGetter(Tree::logs),
+            Codec.STRING.fieldOf("missing").forGetter(Tree::missing)
+        ).apply(instance, Tree::new));
+
+        @Override
+        public boolean holds(ServerLevel level, AbstractPet pet, BlockPos pos) {
+            return Trees.isNaturalFoot(level, pos, logs);
+        }
+
+        @Override
+        public boolean worthFinding(AbstractPet pet) {
+            return true;
+        }
+
+        @Override
+        public Kind kind() {
+            return Kind.TREE;
+        }
+    }
+
+    /**
      * A container that would take something from the pet's bag, so none to look for while the bag has nothing to
      * deliver.
      *
@@ -231,7 +262,8 @@ public sealed interface WorkTarget {
         RIPE_CROP(RipeCrop.CODEC),
         PLANTABLE_SOIL(PlantableSoil.CODEC),
         BLOCKS(Blocks.CODEC),
-        CONTAINER(Container.CODEC);
+        CONTAINER(Container.CODEC),
+        TREE(Tree.CODEC);
 
         static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

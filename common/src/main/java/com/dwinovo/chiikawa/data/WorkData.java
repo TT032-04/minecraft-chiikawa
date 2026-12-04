@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 
 /**
  * The generated works, by the id of the errand each is: what the pet does, what kind of errand it is, what it
@@ -28,6 +29,8 @@ public final class WorkData {
     public static final ResourceLocation PLANT = id("plant");
     /** Putting the crop away in a container. */
     public static final ResourceLocation DELIVER = id("deliver");
+    /** Felling a tree that grew by itself, whole, into the bag. */
+    public static final ResourceLocation FELL = id("fell");
     /** Pulling up a wild plant. */
     public static final ResourceLocation WEED = id("weed");
     /** Picking a mushroom. */
@@ -52,6 +55,8 @@ public final class WorkData {
     public static final ResourceLocation WEED_PULLED = id("weed");
     /** One mushroom picked. */
     public static final ResourceLocation MUSHROOM_PICKED = id("pick_mushroom");
+    /** One log felled, which a logging slip counts. */
+    public static final ResourceLocation LOG_FELLED = id("log");
     /** One ripe crop reaped, which a harvesting slip counts. */
     public static final ResourceLocation CROP_HARVESTED = id("harvest");
 
@@ -70,6 +75,10 @@ public final class WorkData {
             // reaps what is ripe without one, and a slip only makes it the work the pet picks first.
             Map.entry(HARVEST, new Work<>(WorkActions.HARVEST_BLOCK, ErrandCategory.WORK, Optional.of(CROP_HARVESTED), List.of(),
                 Optional.of(new WorkTarget.RipeCrop("no_crop")), Optional.empty())),
+            // A lumberjack fells a tree of its own accord, as a farmer reaps a crop, and a logging slip counts the logs.
+            // Only trees that grew by itself: see WorkTarget.Tree.
+            Map.entry(FELL, new Work<>(WorkActions.FELL_TREE, ErrandCategory.WORK, Optional.of(LOG_FELLED), List.of(),
+                Optional.of(new WorkTarget.Tree(BlockTags.LOGS, "no_tree")), Optional.empty())),
             Map.entry(PLANT, new Work<>(WorkActions.PLANT_BLOCK, ErrandCategory.WORK, Optional.empty(), List.of(),
                 Optional.of(new WorkTarget.PlantableSoil("no_farmland")), Optional.empty())),
             Map.entry(DELIVER, new Work<>(WorkActions.DEPOSIT, ErrandCategory.WORK, Optional.empty(), List.of(),

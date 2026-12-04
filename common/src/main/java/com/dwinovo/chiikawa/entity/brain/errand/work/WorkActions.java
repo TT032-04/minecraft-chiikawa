@@ -4,6 +4,7 @@ import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSources;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.AskPraiseAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.BuskAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.DepositAction;
+import com.dwinovo.chiikawa.entity.brain.errand.work.action.FellTreeAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.HarvestBlockAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.HurlAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.PerformAction;
@@ -35,6 +36,8 @@ public final class WorkActions {
 
     /** Breaking a ripe crop, a weed or a mushroom into the bag. */
     public static final HarvestBlockAction HARVEST_BLOCK = new HarvestBlockAction();
+    /** Felling a whole tree into the bag. */
+    public static final FellTreeAction FELL_TREE = new FellTreeAction();
     /** Planting a seed from the bag in bare soil. */
     public static final PlantBlockAction PLANT_BLOCK = new PlantBlockAction();
     /** Putting what the pet has to deliver in a container. */
@@ -47,10 +50,11 @@ public final class WorkActions {
     /** Asking the owner for praise, and taking it as it comes. */
     public static final AskPraiseAction ASK_PRAISE = new AskPraiseAction();
 
-    private static final Map<ResourceLocation, WorkAction<?, ?>> BY_ID = Map.of(
-        BuskAction.ID, BUSK, StrikeAction.ID, STRIKE, ShootAction.ID, SHOOT, HarvestBlockAction.ID, HARVEST_BLOCK,
-        PlantBlockAction.ID, PLANT_BLOCK, DepositAction.ID, DEPOSIT, PerformAction.ID, PERFORM, VisitAction.ID, VISIT,
-        AskPraiseAction.ID, ASK_PRAISE, HurlAction.ID, HURL);
+    private static final Map<ResourceLocation, WorkAction<?, ?>> BY_ID = Map.ofEntries(
+        Map.entry(BuskAction.ID, BUSK), Map.entry(StrikeAction.ID, STRIKE), Map.entry(ShootAction.ID, SHOOT),
+        Map.entry(HarvestBlockAction.ID, HARVEST_BLOCK), Map.entry(PlantBlockAction.ID, PLANT_BLOCK),
+        Map.entry(DepositAction.ID, DEPOSIT), Map.entry(PerformAction.ID, PERFORM), Map.entry(VisitAction.ID, VISIT),
+        Map.entry(AskPraiseAction.ID, ASK_PRAISE), Map.entry(HurlAction.ID, HURL), Map.entry(FellTreeAction.ID, FELL_TREE));
 
     /** Reads and writes an action as its id; an id no action has does not read. */
     public static final Codec<WorkAction<?, ?>> CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {

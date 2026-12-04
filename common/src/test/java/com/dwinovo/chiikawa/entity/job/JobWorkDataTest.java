@@ -20,7 +20,8 @@ class JobWorkDataTest {
             JobIds.FENCER, List.of(WorkData.MELEE, WorkData.HUNT_MELEE),
             JobIds.ARCHER, List.of(WorkData.RANGED, WorkData.HUNT_RANGED),
             JobIds.MUSICIAN, List.of(WorkData.PLAY_MUSIC),
-            JobIds.LANCER, List.of(WorkData.THROW, WorkData.MELEE, WorkData.HUNT_THROW, WorkData.HUNT_MELEE));
+            JobIds.LANCER, List.of(WorkData.THROW, WorkData.MELEE, WorkData.HUNT_THROW, WorkData.HUNT_MELEE),
+            JobIds.LUMBERJACK, List.of(WorkData.FELL, WorkData.DELIVER));
 
         assertEquals(expected.keySet(), JobWorkData.all().keySet(), "a pet with no job has no file");
         expected.forEach((job, work) -> assertEquals(work, JobWorkData.all().get(job).work(), job.toString()));

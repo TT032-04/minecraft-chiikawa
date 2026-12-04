@@ -19,6 +19,7 @@ public final class InitRegistry {
     public static final int ARCHER_ID = 3;
     public static final int MUSICIAN_ID = 4;
     public static final int LANCER_ID = 5;
+    public static final int LUMBERJACK_ID = 6;
 
     public static final ResourceKey<Registry<PetCapability>> PET_JOB_KEY = ResourceKey.createRegistryKey(
         new ResourceLocation(Constants.MOD_ID, "pet_jobs")
@@ -80,6 +81,15 @@ public final class InitRegistry {
             InitTag.ENTITY_LANCER_TOOLS
         )
     );
+    public static final Supplier<PetCapability> LUMBERJACK = Services.REGISTRY.register(
+        PET_JOB_KEY,
+        JobIds.LUMBERJACK,
+        () -> new BasicJob(
+            LUMBERJACK_ID,
+            10,
+            InitTag.ENTITY_LUMBERJACK_TOOLS
+        )
+    );
 
     private InitRegistry() {
     }
@@ -103,6 +113,9 @@ public final class InitRegistry {
         }
         if (id == LANCER_ID) {
             return LANCER.get();
+        }
+        if (id == LUMBERJACK_ID) {
+            return LUMBERJACK.get();
         }
         return NONE.get();
     }

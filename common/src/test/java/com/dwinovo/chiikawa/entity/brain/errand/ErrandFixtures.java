@@ -66,6 +66,8 @@ public final class ErrandFixtures {
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(new PickableItem(ITEM, east(2)))))),
         Map.entry(WorkData.HARVEST, free().targets(TestTargets.of(Optional.empty(), Optional.of(east(2)), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()))),
+        Map.entry(WorkData.FELL, free().targets(new PerceivedTargets(Optional.empty(), Map.of(WorkData.FELL, east(2)),
+            Optional.empty()))),
         Map.entry(WorkData.PLANT, free().targets(TestTargets.of(Optional.empty(), Optional.empty(), Optional.of(east(2)),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()))),
         Map.entry(WorkData.DELIVER, free().targets(TestTargets.of(Optional.empty(), Optional.empty(), Optional.empty(),

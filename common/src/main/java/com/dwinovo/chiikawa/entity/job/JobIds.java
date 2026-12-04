@@ -14,6 +14,7 @@ public final class JobIds {
     public static final ResourceLocation ARCHER = id("archer");
     public static final ResourceLocation MUSICIAN = id("musician");
     public static final ResourceLocation LANCER = id("lancer");
+    public static final ResourceLocation LUMBERJACK = id("lumberjack");
 
     private JobIds() {
     }

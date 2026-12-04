@@ -62,7 +62,7 @@ class ErrandFileTest {
     void aFileWithAnActionMakesTheWorkErrandAndAFileWithoutOneIsACodeErrandsSettings() {
         Loaded loaded = ErrandSettingsLoader.load(ErrandFiles.all());
 
-        assertEquals(Set.of(WorkData.HARVEST, WorkData.PLANT, WorkData.DELIVER, WorkData.WEED, WorkData.PICK_MUSHROOM, WorkData.MELEE,
+        assertEquals(Set.of(WorkData.HARVEST, WorkData.FELL, WorkData.PLANT, WorkData.DELIVER, WorkData.WEED, WorkData.PICK_MUSHROOM, WorkData.MELEE,
             WorkData.RANGED, WorkData.HUNT_MELEE, WorkData.HUNT_RANGED, WorkData.THROW, WorkData.HUNT_THROW,
             WorkData.PLAY_MUSIC, PastimeData.RAIN_SHELTER,
             PastimeData.RAIN_PLAY, PastimeData.WATCH_OWNER_WORK, CharacterPastimeData.COWER, CharacterPastimeData.FRENZY,
@@ -163,6 +163,20 @@ class ErrandFileTest {
             assertEquals(WorkData.all().get(errand), read.work(), errand::toString);
             assertEquals(file, WorkFile.CODEC.encodeStart(JsonOps.INSTANCE, read).getOrThrow(false, org.junit.jupiter.api.Assertions::fail), errand::toString);
         });
+    }
+
+    @Test
+    void theFellFileNamesATreeTargetAndReadsBackAsItWasWritten() {
+        JsonObject file = ErrandFiles.all().get(WorkData.FELL).deepCopy().getAsJsonObject();
+        JsonObject tree = target("tree", "no_tree");
+        tree.addProperty("blocks", "#minecraft:logs");
+
+        assertEquals(tree, file.get("target"));
+        assertEquals("chiikawa:fell_tree", file.get("action").getAsString());
+        WorkFile<?, ?> read = WorkFile.CODEC.parse(JsonOps.INSTANCE, file).getOrThrow(false, org.junit.jupiter.api.Assertions::fail);
+
+        assertEquals(WorkData.all().get(WorkData.FELL), read.work());
+        assertEquals(file, WorkFile.CODEC.encodeStart(JsonOps.INSTANCE, read).getOrThrow(false, org.junit.jupiter.api.Assertions::fail));
     }
 
     @Test
