@@ -8,7 +8,6 @@ import com.dwinovo.chiikawa.ui.Ui;
 import com.dwinovo.chiikawa.ui.UiStyle;
 import com.dwinovo.chiikawa.ui.UiTheme;
 import com.dwinovo.chiikawa.ui.widget.DashedWell;
-import com.dwinovo.chiikawa.ui.widget.Segments;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
@@ -49,7 +48,6 @@ final class BackpackPage {
             Ui.divider(surface, card.x() - UiStyle.GAP, top + PetScreenLayout.CARD_DIVIDER_Y,
                 card.width() + 2 * UiStyle.GAP);
         }
-        drawTabs(surface, left, top, menu, mouseX, mouseY);
 
         Rect empty = null;
         for (Slot slot : menu.slots) {
@@ -72,21 +70,6 @@ final class BackpackPage {
         if (empty != null) {
             notes.add(empty, List.of(Component.translatable("screen.chiikawa.pet.bag_hint").getString()));
         }
-    }
-
-    /** The two tabs over the card's top edge, the open one picked out. Pressing them is the screen's: it has their cells. */
-    private void drawTabs(GuiSurface surface, int left, int top, PetBackpackMenu menu, int mouseX, int mouseY) {
-        Rect area = PetScreenLayout.TABS.offset(left, top);
-        List<String> names = tabNames();
-        List<Rect> cells = Segments.cells(surface::textWidth, names, area);
-        int hovered = -1;
-        for (int index = 0; index < cells.size(); index++) {
-            if (cells.get(index).contains(mouseX, mouseY)) {
-                hovered = index;
-            }
-        }
-        Segments.draw(surface, area, names, menu.onEquipmentTab() ? PetBackpackMenu.TAB_EQUIPMENT : PetBackpackMenu.TAB_BAG,
-            hovered);
     }
 
     private static Rect union(Rect first, Rect second) {

@@ -78,12 +78,33 @@ public final class PetScreenLayout {
 
     /**
      * The card the pet's own slots are in: on the bag tab the hand and the fifteen, then a line across it, then the bag and
-     * the bag's ten; on the equipment tab what the pet wears. The two tabs are over its top edge, at the right.
+     * the bag's ten; on the equipment tab what the pet wears. The two tabs are bookmarks on the panel's left edge, beside the hand.
      */
     public static final Rect PET_CARD = new Rect(4, 74, 120, 102);
 
-    /** The two tabs, bag and equipment, a segmented control standing on the card's top edge at its right. */
-    public static final Rect TABS = new Rect(PET_CARD.right() - 64, PET_CARD.y() - Segments.HEIGHT + 2, 64, Segments.HEIGHT);
+    // ---- the two tabs, as bookmarks -----------------------------------------------
+
+    /** How far a bookmark tab stands out past the panel's left edge, which is as much as the smallest window has room for. */
+    public static final int TAB_REACH = 12;
+    /** How tall a tab is, and the air between two. */
+    public static final int TAB_H = 22;
+    public static final int TAB_GAP = 2;
+    /** How much less of a tab that is not open stands out: it is tucked back, so the open one is the one that is nearer. */
+    public static final int TAB_SETBACK = 2;
+    /**
+     * The top of the first tab. The two are centred on the pet's hand, whose slot they stand beside, so a tab is never
+     * further from it than the other.
+     */
+    public static final int TAB_TOP = PetBackpackMenu.MAINHAND_Y - 1 + UiStyle.SLOT / 2 - TAB_H - TAB_GAP / 2;
+
+    /**
+     * @param tab {@link PetBackpackMenu#TAB_BAG} or {@link PetBackpackMenu#TAB_EQUIPMENT}
+     * @return where the tab shows, outside the panel's left edge (so its x is negative), the part of it that is pressed
+     */
+    public static Rect tab(int tab) {
+        return new Rect(-TAB_REACH, TAB_TOP + tab * (TAB_H + TAB_GAP), TAB_REACH, TAB_H);
+    }
+
     public static final int CARD_DIVIDER_Y = 133;
 
     // ---- the auto-pickup row ------------------------------------------------------
@@ -100,9 +121,9 @@ public final class PetScreenLayout {
     private PetScreenLayout() {
     }
 
-    /** @return the x of the panel's left edge in a window this wide: in the middle of it */
+    /** @return the x of the panel's left edge in a window this wide: the panel and the tabs on its left, in the middle of it */
     public static int left(int windowWidth) {
-        return (windowWidth - PANEL_W) / 2;
+        return (windowWidth - PANEL_W - TAB_REACH) / 2 + TAB_REACH;
     }
 
     /** @return the y of the panel's top edge in a window this high: the panel and the pet over it, in the middle of it */

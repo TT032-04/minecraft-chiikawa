@@ -4,9 +4,6 @@ import com.dwinovo.chiikawa.client.ui.mc.GuiSurface;
 import com.dwinovo.chiikawa.entity.AbstractPet;
 import com.dwinovo.chiikawa.menu.PetBackpackMenu;
 import com.dwinovo.chiikawa.ui.Ui;
-import com.dwinovo.chiikawa.ui.widget.Segments;
-import com.dwinovo.chiikawa.ui.Rect;
-import com.dwinovo.chiikawa.client.ui.mc.UiButton;
 import com.dwinovo.chiikawa.ui.UiTheme;
 import com.dwinovo.chiikawa.ui.widget.Banner;
 import com.dwinovo.chiikawa.ui.widget.Tooltip;
@@ -30,6 +27,7 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
     private final PetHeader header = new PetHeader(notes);
     private final BackpackPage backpackPage = new BackpackPage(notes);
     private final PickUpRow pickUpRow = new PickUpRow(notes);
+    private final PetTabs tabs = new PetTabs(notes);
 
     public PetBackpackScreen(PetBackpackMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -44,15 +42,8 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
         this.topPos = PetScreenLayout.top(this.height);
         header.buttons(this.leftPos, this.topPos, this.font::width, this::pet).forEach(this::addRenderableWidget);
         addRenderableWidget(pickUpRow.button(this.leftPos, this.topPos, this::pet));
-        // The two tabs over the card's top edge: a button over each cell of the control that backpackPage draws.
-        List<String> names = BackpackPage.tabNames();
-        List<Rect> cells = Segments.cells(this.font::width, names,
-            PetScreenLayout.TABS.offset(this.leftPos, this.topPos));
-        for (int tab = 0; tab < cells.size(); tab++) {
-            int pressed = tab;
-            addRenderableWidget(UiButton.over(cells.get(tab), Component.literal(names.get(tab)),
-                () -> openTab(pressed)));
-        }
+        // The two tabs, bookmarks on the panel's left edge: a button over each, which PetTabs draws.
+        PetTabs.buttons(this.leftPos, this.topPos, this::openTab).forEach(this::addRenderableWidget);
     }
 
     /**
@@ -92,8 +83,11 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
         GuiSurface surface = new GuiSurface(graphics, this.font);
         int x = this.leftPos;
         int y = this.topPos;
+        // The bookmarks are half behind the panel: their bodies first, so that the panel covers their ends.
+        tabs.drawBehind(surface, x, y, this.menu, mouseX, mouseY);
         Ui.card(surface, x, y, this.imageWidth, this.imageHeight);
         Banner.draw(surface, x + 2, y + 2, this.imageWidth - 4, PetScreenLayout.BANNER_H - 2, UiTheme.ACCENT_PALE);
+        tabs.drawFront(surface, x, y, this.menu);
 
         AbstractPet pet = pet();
         if (pet == null) {
