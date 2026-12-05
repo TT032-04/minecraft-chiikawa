@@ -67,6 +67,10 @@ public final class TagData {
         tags.add(InitTag.ENTITY_LANCER_TOOLS, Items.TRIDENT);
         tags.add(InitTag.ENTITY_LUMBERJACK_TOOLS,
             Items.WOODEN_AXE, Items.STONE_AXE, Items.IRON_AXE, Items.GOLDEN_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE);
+        // A fishing rod, and what the other loaders and packs tag as one: only a rod that casts, so not a carrot on a stick.
+        tags.add(InitTag.ENTITY_FISHER_TOOLS, Items.FISHING_ROD);
+        tags.addOptionalTag(InitTag.ENTITY_FISHER_TOOLS, new ResourceLocation("forge", "tools/fishing_rods"));
+        tags.addOptionalTag(InitTag.ENTITY_FISHER_TOOLS, new ResourceLocation("c", "fishing_rods"));
         tags.add(InitTag.ENTITY_MUSICIAN_TOOLS, InitItems.MUSIC_BOX.get());
         tags.add(InitTag.ENTITY_TAME_FOODS,
             Items.APPLE, Items.BAKED_POTATO, Items.BREAD, Items.CARROT, Items.COOKED_BEEF, Items.COOKED_CHICKEN, Items.COOKED_COD,
@@ -90,6 +94,8 @@ public final class TagData {
             Items.WHEAT, Items.BEETROOT, Items.POTATO, Items.CARROT, Items.MELON_SLICE, Items.PUMPKIN);
         // What a lumberjack fells, put away in the same chests as the crop.
         tags.addOptionalTag(InitTag.ENTITY_DELIVER_ITEMS, new ResourceLocation("minecraft", "logs"));
+        // And what a fisher catches, which is put away when its bag is full.
+        tags.addOptionalTag(InitTag.ENTITY_DELIVER_ITEMS, new ResourceLocation("minecraft", "fishes"));
         // Emeralds, as the villagers have it; a pack can make money of anything.
         tags.add(InitTag.CURRENCY, Items.EMERALD);
         // Something to share, starting with the hamburg steak Rakko treats the others to in

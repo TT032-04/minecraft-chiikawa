@@ -5,6 +5,7 @@ import com.dwinovo.chiikawa.entity.brain.combat.Ground;
 import com.dwinovo.chiikawa.entity.brain.errand.view.AttackTarget;
 import com.dwinovo.chiikawa.entity.brain.errand.view.PetView;
 import com.dwinovo.chiikawa.utils.Deliveries;
+import com.dwinovo.chiikawa.utils.Shores;
 import com.dwinovo.chiikawa.utils.Trees;
 import com.dwinovo.chiikawa.utils.Utils;
 import com.mojang.serialization.Codec;
@@ -25,6 +26,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -221,6 +224,36 @@ public sealed interface WorkTarget {
     }
 
     /**
+     * A place on a shore where a pet can stand to fish: the block it stands in, with still water of some depth at its
+     * foot and nothing to fall from or be burnt by, see {@link Shores}. There is none to look for, and none held, while
+     * the pet's bag has no room left for a catch, so that a pet with a full bag goes to put it away instead of standing at
+     * the water.
+     *
+     * @param missing the reason key when the pet has seen none
+     */
+    record Shore(String missing) implements BlockTarget {
+        static final MapCodec<Shore> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.fieldOf("missing").forGetter(Shore::missing)
+        ).apply(instance, Shore::new));
+
+        @Override
+        public boolean holds(ServerLevel level, AbstractPet pet, BlockPos pos) {
+            // The shore first: it is the dear check and mostly fails, and the room in the bag is cheap but is asked of few.
+            return Shores.isFishingSpot(level, pos) && worthFinding(pet);
+        }
+
+        @Override
+        public boolean worthFinding(AbstractPet pet) {
+            return pet.pockets().roomFor(new ItemStack(Items.COD)) > 0;
+        }
+
+        @Override
+        public Kind kind() {
+            return Kind.SHORE;
+        }
+    }
+
+    /**
      * A container that would take something from the pet's bag, so none to look for while the bag has nothing to
      * deliver.
      *
@@ -263,7 +296,8 @@ public sealed interface WorkTarget {
         PLANTABLE_SOIL(PlantableSoil.CODEC),
         BLOCKS(Blocks.CODEC),
         CONTAINER(Container.CODEC),
-        TREE(Tree.CODEC);
+        TREE(Tree.CODEC),
+        SHORE(Shore.CODEC);
 
         static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

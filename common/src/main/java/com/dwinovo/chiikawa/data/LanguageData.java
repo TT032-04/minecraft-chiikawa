@@ -106,6 +106,7 @@ public final class LanguageData {
             addLancerTranslations(adder, "枪术师", "枪术师工具", "枪术讨伐", "%s只", "投掷三叉戟", "巡逻投掷三叉戟");
             addHarvestingTranslations(adder, "收割", "%s株");
             addLumberjackTranslations(adder, "伐木工", "伐木工工具", "伐木", "%s根", "砍树", "附近没有可以砍的树");
+            addFisherTranslations(adder, "渔夫", "渔夫工具", "钓鱼", "%s条", "钓鱼", "附近没有可以钓鱼的水边");
             addArmorTranslations(adder, "头盔：像帽子一样戴在头顶", "胸甲：穿在身上", "靴子：穿在脚上");
             addTabTranslations(adder, "背包", "装备", "护甲");
             addRakkoSwordTooltip(adder, "当 Rakko 装备时：攻击伤害 11，攻击速度 1.6");
@@ -359,6 +360,7 @@ public final class LanguageData {
             addLancerTranslations(adder, "槍使い", "槍使いの道具", "槍討伐", "%s体", "トライデントを投げる", "見回ってトライデントを投げる");
             addHarvestingTranslations(adder, "収穫", "%s本");
             addLumberjackTranslations(adder, "木こり", "木こりの道具", "伐採", "%s本", "木を切る", "近くに切れる木がない");
+            addFisherTranslations(adder, "釣り人", "釣り人の道具", "釣り", "%s匹", "釣りをする", "近くに釣りができる水辺がない");
             addArmorTranslations(adder, "ヘルメット：帽子のように頭の上にのります", "チェストプレート：体に着けた姿で見えます", "ブーツ：足に履いた姿で見えます");
             addTabTranslations(adder, "かばん", "装備", "防具");
             addRakkoSwordTooltip(adder, "ラッコが装備すると：攻撃ダメージ 11、攻撃速度 1.6");
@@ -617,6 +619,7 @@ public final class LanguageData {
             addLancerTranslations(adder, "Lanceiro", "Ferramentas de Lanceiro", "Caça com Lança", "%s abatidos", "Arremessando o tridente", "Arremessando o tridente em patrulha");
             addHarvestingTranslations(adder, "Colheita", "%s colheitas");
             addLumberjackTranslations(adder, "Lenhador", "Ferramentas de Lenhador", "Corte de Árvores", "%s toras", "Derrubando uma árvore", "Nenhuma árvore para derrubar por perto");
+            addFisherTranslations(adder, "Pescador", "Ferramentas de Pescador", "Pescaria", "%s peixes", "Pescando", "Nenhum lugar para pescar por perto");
             addArmorTranslations(adder, "Capacete: fica sobre a cabeça como um chapéu", "Peitoral: aparece vestido no corpo", "Botas: aparecem calçadas nos pés");
             addTabTranslations(adder, "Bolsa", "Kit", "Armadura");
             addRakkoSwordTooltip(adder, "Quando Rakko o empunha: 11 de dano de ataque e 1,6 de velocidade de ataque");
@@ -872,6 +875,7 @@ public final class LanguageData {
             addLancerTranslations(adder, "창술사", "창술사 도구", "창 토벌", "%s마리", "삼지창 던지기", "순찰하며 삼지창 던지기");
             addHarvestingTranslations(adder, "작물 수확", "작물 %s개");
             addLumberjackTranslations(adder, "벌목가", "벌목가 도구", "벌목", "통나무 %s개", "나무 베기", "근처에 벨 나무가 없어");
+            addFisherTranslations(adder, "낚시꾼", "낚시꾼 도구", "낚시", "물고기 %s마리", "낚시하기", "근처에 낚시할 물가가 없어");
             addArmorTranslations(adder, "투구: 모자처럼 머리 위에 얹혀 보여요", "갑옷: 몸에 입은 모습으로 보여요", "신발: 발에 신은 모습으로 보여요");
             addTabTranslations(adder, "가방", "장비", "방어구");
             addRakkoSwordTooltip(adder, "랏코가 장착하면: 공격피해 11, 공격속도 1.6");
@@ -1130,6 +1134,7 @@ public final class LanguageData {
             addLancerTranslations(adder, "Lancer", "Lancer Tools", "Lance Hunting", "%s slain", "Throwing the trident", "Patrolling to throw the trident");
             addHarvestingTranslations(adder, "Harvesting", "%s crops");
             addLumberjackTranslations(adder, "Lumberjack", "Lumberjack Tools", "Logging", "%s logs", "Felling a tree", "No tree to fell nearby");
+            addFisherTranslations(adder, "Fisher", "Fisher Tools", "Fishing", "%s fish", "Fishing", "No shore to fish from nearby");
             addArmorTranslations(adder, "Helmet: sits on its head like a hat", "Chestplate: shows worn on its body", "Boots: show worn on its feet");
             addTabTranslations(adder, "Bag", "Gear", "Armor");
             addRakkoSwordTooltip(adder, "When Rakko wields it: 11 attack damage, 1.6 attack speed");
@@ -1693,6 +1698,17 @@ public final class LanguageData {
         adder.add("pet_task.chiikawa.logging.amount", loggingAmount);
         adder.add("intent.chiikawa.fell", felling);
         adder.add("intent.chiikawa.fail.no_tree", noTree);
+    }
+
+    /** The fisher: its job, the tag of what it wields, its fishing slip, and what it is doing and why it cannot. */
+    private static void addFisherTranslations(Adder adder, String job, String tools, String fishing, String fishingAmount,
+            String fishingNow, String noShore) {
+        adder.add("tooltip.chiikawa.pet_job.fisher", job);
+        adder.add("tag.item.chiikawa.entity_fisher_tools", tools);
+        adder.add("pet_task.chiikawa.fishing", fishing);
+        adder.add("pet_task.chiikawa.fishing.amount", fishingAmount);
+        adder.add("intent.chiikawa.fish", fishingNow);
+        adder.add("intent.chiikawa.fail.no_shore", noShore);
     }
 
     /** The harvesting slip, which a farmer counts in the crops it reaps. */

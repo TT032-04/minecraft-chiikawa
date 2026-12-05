@@ -33,6 +33,9 @@ public final class JobWorkData {
                 Optional.empty()),
             // A lumberjack looks further round than a farmer does, and a good deal higher, for a tree is tall: it fells
             // what it finds and puts the logs away in a chest.
-            JobIds.LUMBERJACK, new JobWork(List.of(WorkData.FELL, WorkData.DELIVER), Optional.of(new Sight(8, 6, 16.0, 30, 3))));
+            JobIds.LUMBERJACK, new JobWork(List.of(WorkData.FELL, WorkData.DELIVER), Optional.of(new Sight(8, 6, 16.0, 30, 3))),
+            // A fisher looks a little further along the shore than a farmer does but not far up or down, for water lies
+            // low: it fishes where it finds a spot and puts the catch away in a chest once its bag is full.
+            JobIds.FISHER, new JobWork(List.of(WorkData.FISH, WorkData.DELIVER), Optional.of(new Sight(10, 4, 16.0, 30, 3))));
     }
 }

@@ -107,6 +107,7 @@ public final class ModLootTableProvider extends LootTableProvider {
             reward(output, PetTaskTypeData.ADVANCED_WEEDING, 3, 5, Items.BREAD, 2, 3, QualificationData.WEEDING);
             reward(output, PetTaskTypeData.HARVESTING, 2, 3, Items.BREAD, 1, 2);
             reward(output, PetTaskTypeData.LOGGING, 2, 3, Items.APPLE, 1, 2);
+            reward(output, PetTaskTypeData.FISHING, 2, 3, Items.COOKED_COD, 1, 2);
             reward(output, PetTaskTypeData.STREET_PERFORMANCE, 2, 4, Items.COOKIE, 2, 4);
             // Hunting pays most: it is the only work a pet can fail by falling.
             reward(output, PetTaskTypeData.MELEE_HUNTING, 4, 7, Items.COOKED_BEEF, 1, 2);

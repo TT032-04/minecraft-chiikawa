@@ -5,6 +5,7 @@ import com.dwinovo.chiikawa.entity.brain.errand.work.action.AskPraiseAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.BuskAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.DepositAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.FellTreeAction;
+import com.dwinovo.chiikawa.entity.brain.errand.work.action.FishAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.HarvestBlockAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.HurlAction;
 import com.dwinovo.chiikawa.entity.brain.errand.work.action.PerformAction;
@@ -38,6 +39,8 @@ public final class WorkActions {
     public static final HarvestBlockAction HARVEST_BLOCK = new HarvestBlockAction();
     /** Felling a whole tree into the bag. */
     public static final FellTreeAction FELL_TREE = new FellTreeAction();
+    /** Fishing from a shore into the bag. */
+    public static final FishAction FISH = new FishAction();
     /** Planting a seed from the bag in bare soil. */
     public static final PlantBlockAction PLANT_BLOCK = new PlantBlockAction();
     /** Putting what the pet has to deliver in a container. */
@@ -54,7 +57,8 @@ public final class WorkActions {
         Map.entry(BuskAction.ID, BUSK), Map.entry(StrikeAction.ID, STRIKE), Map.entry(ShootAction.ID, SHOOT),
         Map.entry(HarvestBlockAction.ID, HARVEST_BLOCK), Map.entry(PlantBlockAction.ID, PLANT_BLOCK),
         Map.entry(DepositAction.ID, DEPOSIT), Map.entry(PerformAction.ID, PERFORM), Map.entry(VisitAction.ID, VISIT),
-        Map.entry(AskPraiseAction.ID, ASK_PRAISE), Map.entry(HurlAction.ID, HURL), Map.entry(FellTreeAction.ID, FELL_TREE));
+        Map.entry(AskPraiseAction.ID, ASK_PRAISE), Map.entry(HurlAction.ID, HURL), Map.entry(FellTreeAction.ID, FELL_TREE),
+        Map.entry(FishAction.ID, FISH));
 
     /** Reads and writes an action as its id; an id no action has does not read. */
     public static final Codec<WorkAction<?, ?>> CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {

@@ -31,6 +31,8 @@ public final class WorkData {
     public static final ResourceLocation DELIVER = id("deliver");
     /** Felling a tree that grew by itself, whole, into the bag. */
     public static final ResourceLocation FELL = id("fell");
+    /** Fishing from a shore, a catch at a time, into the bag. */
+    public static final ResourceLocation FISH = id("fish");
     /** Pulling up a wild plant. */
     public static final ResourceLocation WEED = id("weed");
     /** Picking a mushroom. */
@@ -57,6 +59,8 @@ public final class WorkData {
     public static final ResourceLocation MUSHROOM_PICKED = id("pick_mushroom");
     /** One log felled, which a logging slip counts. */
     public static final ResourceLocation LOG_FELLED = id("log");
+    /** One catch reeled in, which a fishing slip counts. */
+    public static final ResourceLocation FISH_CAUGHT = id("fish_caught");
     /** One ripe crop reaped, which a harvesting slip counts. */
     public static final ResourceLocation CROP_HARVESTED = id("harvest");
 
@@ -79,6 +83,10 @@ public final class WorkData {
             // Only trees that grew by itself: see WorkTarget.Tree.
             Map.entry(FELL, new Work<>(WorkActions.FELL_TREE, ErrandCategory.WORK, Optional.of(LOG_FELLED), List.of(),
                 Optional.of(new WorkTarget.Tree(BlockTags.LOGS, "no_tree")), Optional.empty())),
+            // A fisher stands on a shore where the water is still and deep enough, and fishes by a timer: see
+            // WorkTarget.Shore and Fishing.
+            Map.entry(FISH, new Work<>(WorkActions.FISH, ErrandCategory.WORK, Optional.of(FISH_CAUGHT), List.of(),
+                Optional.of(new WorkTarget.Shore("no_shore")), Optional.empty())),
             Map.entry(PLANT, new Work<>(WorkActions.PLANT_BLOCK, ErrandCategory.WORK, Optional.empty(), List.of(),
                 Optional.of(new WorkTarget.PlantableSoil("no_farmland")), Optional.empty())),
             Map.entry(DELIVER, new Work<>(WorkActions.DEPOSIT, ErrandCategory.WORK, Optional.empty(), List.of(),

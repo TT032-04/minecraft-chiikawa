@@ -9,6 +9,7 @@ import com.dwinovo.chiikawa.entity.brain.errand.overlay.Overlays;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSources;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSpec;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Fell;
+import com.dwinovo.chiikawa.entity.brain.errand.step.Fishing;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Meeting;
 import com.dwinovo.chiikawa.entity.brain.personality.IdleHabits;
 import com.dwinovo.chiikawa.gifting.Presents;
@@ -58,6 +59,8 @@ public final class ErrandSettingsData {
         Rests blockWork = Rests.of(NONE, RestSpec.ticksPerSubject(200), NONE);
         // A crop reaped with the tool wears it; a weed or a mushroom picked by hand does not.
         ErrandTunings.HarvestBlock reaping = new ErrandTunings.HarvestBlock(0.8F, 3.0, 0, 1);
+        // A fisher has to be in the block it fishes from and not near it, and its rod wears a little for each catch.
+        ErrandTunings.HarvestBlock fishing = new ErrandTunings.HarvestBlock(0.8F, 1.0, 0, 1);
         ErrandTunings.HarvestBlock byHand = new ErrandTunings.HarvestBlock(0.8F, 3.0, 0, 0);
         ErrandTunings.Footwork footwork = new ErrandTunings.Footwork(1.0F, 1.2F, 10.0, 3.0, 2);
         ErrandTunings.Ranged bow = new ErrandTunings.Ranged(footwork, 15.0, 15, 20);
@@ -95,10 +98,12 @@ public final class ErrandSettingsData {
             // long as the logs do, so the errand has the longest chopping and the half minute to walk to the tree.
             entry(WorkData.FELL, errand(50, 0.6F, Fell.LONGEST_CHOPPING + HALF_A_MINUTE, blockWork, reaping)),
             // The farmer's strict order: harvest, then plant, then deliver.
+            // A session of fishing, and the half minute to walk to the shore.
+            entry(WorkData.FISH, errand(50, 0.6F, Fishing.LONGEST_SESSION + HALF_A_MINUTE, blockWork, fishing)),
             entry(WorkData.PLANT, errand(50, 0.6F, HALF_A_MINUTE, blockWork, new ErrandTunings.PlantBlock(0.8F, 3.0, 0))
                 .yieldingTo(WorkData.HARVEST)),
             entry(WorkData.DELIVER, errand(50, 0.6F, 3000, blockWork, new ErrandTunings.Deliver(0.8F, 2, 3.0, 0))
-                .yieldingTo(WorkData.HARVEST, WorkData.PLANT, WorkData.FELL)),
+                .yieldingTo(WorkData.HARVEST, WorkData.PLANT, WorkData.FELL, WorkData.FISH)),
             entry(WorkData.WEED, errand(50, 0.5F, HALF_A_MINUTE, blockWork, byHand)),
             entry(WorkData.PICK_MUSHROOM, errand(50, 0.5F, HALF_A_MINUTE, blockWork, byHand)),
             entry(WorkData.MELEE, errand(80, 0.8F, A_DAY, giveUp(20), footwork).startingWith(VoiceMoment.HUNT)),

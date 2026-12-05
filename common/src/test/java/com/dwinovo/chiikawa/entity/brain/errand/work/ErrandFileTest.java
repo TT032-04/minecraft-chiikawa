@@ -62,7 +62,7 @@ class ErrandFileTest {
     void aFileWithAnActionMakesTheWorkErrandAndAFileWithoutOneIsACodeErrandsSettings() {
         Loaded loaded = ErrandSettingsLoader.load(ErrandFiles.all());
 
-        assertEquals(Set.of(WorkData.HARVEST, WorkData.FELL, WorkData.PLANT, WorkData.DELIVER, WorkData.WEED, WorkData.PICK_MUSHROOM, WorkData.MELEE,
+        assertEquals(Set.of(WorkData.HARVEST, WorkData.FELL, WorkData.FISH, WorkData.PLANT, WorkData.DELIVER, WorkData.WEED, WorkData.PICK_MUSHROOM, WorkData.MELEE,
             WorkData.RANGED, WorkData.HUNT_MELEE, WorkData.HUNT_RANGED, WorkData.THROW, WorkData.HUNT_THROW,
             WorkData.PLAY_MUSIC, PastimeData.RAIN_SHELTER,
             PastimeData.RAIN_PLAY, PastimeData.WATCH_OWNER_WORK, CharacterPastimeData.COWER, CharacterPastimeData.FRENZY,
