@@ -8,6 +8,7 @@ import com.dwinovo.chiikawa.entity.brain.errand.ErrandTunings;
 import com.dwinovo.chiikawa.entity.brain.errand.overlay.Overlays;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSources;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSpec;
+import com.dwinovo.chiikawa.entity.brain.errand.step.Fell;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Meeting;
 import com.dwinovo.chiikawa.entity.brain.personality.IdleHabits;
 import com.dwinovo.chiikawa.gifting.Presents;
@@ -90,8 +91,9 @@ public final class ErrandSettingsData {
             entry(ErrandIds.PICK_UP_ITEM, errand(30, 0.4F, HALF_A_MINUTE,
                 Rests.of(NONE, RestSpec.ticksPerSubject(40), NONE), new ErrandTunings.PickUp(0.7F, 1.5, 400, 0))),
             entry(WorkData.HARVEST, errand(50, 0.6F, HALF_A_MINUTE, blockWork, reaping)),
-            // A tree is felled whole, so the wear of the axe is for the tree and not for each log.
-            entry(WorkData.FELL, errand(50, 0.6F, HALF_A_MINUTE, blockWork, reaping)),
+            // A tree is felled whole, so the wear of the axe is for the tree and not for each log. The chopping takes as
+            // long as the logs do, so the errand has the longest chopping and the half minute to walk to the tree.
+            entry(WorkData.FELL, errand(50, 0.6F, Fell.LONGEST_CHOPPING + HALF_A_MINUTE, blockWork, reaping)),
             // The farmer's strict order: harvest, then plant, then deliver.
             entry(WorkData.PLANT, errand(50, 0.6F, HALF_A_MINUTE, blockWork, new ErrandTunings.PlantBlock(0.8F, 3.0, 0))
                 .yieldingTo(WorkData.HARVEST)),

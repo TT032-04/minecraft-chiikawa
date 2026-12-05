@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * <p>How long the chopping takes is worked out as a player's mining is: the speed of the axe in the pet's hand on the
  * log, with its Efficiency enchantment and any Haste the pet has, against how hard the log is. A better axe fells
- * faster, and a bigger tree takes longer, see {@link #progressPerTick}. Each stroke plays the log's hit sound and
+ * faster, and a tree takes as much longer as it has more logs, see {@link #progressPerTick}. Each stroke plays the log's hit sound and
  * throws chips of it, and the foot log shows the cracks of a block being mined; they are taken away again however the
  * step ends. Nothing in the world is changed until the tree comes down, and that is done in the one tick it takes, so a
  * tree is felled whole or left as it was, and a pet cut off while chopping has broken nothing. It does not look how
@@ -46,10 +46,18 @@ public final class Fell implements Step {
     private static final float RIGHT_TOOL_DIVISOR = 30.0F;
     /** What it is divided by when the block asks for a tool and the pet's is not it. */
     private static final float WRONG_TOOL_DIVISOR = 100.0F;
-    /** How much more work each log after the foot is, as a share of the work of the foot. */
-    private static final float EXTRA_LOG_WORK = 0.15F;
-    /** The most ticks the chopping lasts, however big the tree and however poor the axe. */
-    private static final int LONGEST_CHOPPING = 300;
+    /**
+     * How much work each log of the tree is, as a share of the work of one log mined as a player mines it: one, so the
+     * felling takes as long as the logs would one after the other, and a tree of twenty logs takes twenty times what one
+     * log does with the same axe.
+     */
+    private static final float WORK_PER_LOG = 1.0F;
+    /**
+     * The most ticks the chopping lasts, however big the tree and however poor the axe: a tree of the most logs
+     * {@link Trees#MAX_LOGS} takes less than this with a wooden axe, and only a pet with no axe at all, felling the biggest
+     * tree, is held to it. The errand that fells a tree is given this and the walk to it, see {@code ErrandSettingsData}.
+     */
+    public static final int LONGEST_CHOPPING = 2400;
     /** How many ticks there are between one stroke and the next. */
     private static final int STROKE_EVERY = 8;
     /** How many ticks there are between looks at whether the tree is still there, which reads many blocks. */
@@ -87,7 +95,8 @@ public final class Fell implements Step {
     /**
      * How much of the felling is done in a tick: one is the whole of it. A log is mined as a player mines one, at the
      * speed of the axe over the hardness of the log over thirty, which is the second and a half a wooden axe takes
-     * for one log, and the work grows with every log of the tree after the foot.
+     * for one log, and the felling takes that for every log of the tree, so the time is in proportion to how many logs
+     * are joined to the foot, and in inverse proportion to how good the axe is.
      *
      * @param destroySpeed the speed of the axe on the log, with Efficiency and Haste
      * @param hardness how hard the log is
@@ -97,7 +106,7 @@ public final class Fell implements Step {
      */
     public static float progressPerTick(float destroySpeed, float hardness, float divisor, int logCount) {
         float perLog = destroySpeed / Math.max(hardness, 0.1F) / divisor;
-        float perTree = perLog / (1.0F + EXTRA_LOG_WORK * Math.max(logCount - 1, 0));
+        float perTree = perLog / (WORK_PER_LOG * Math.max(logCount, 1));
         return Math.max(perTree, 1.0F / LONGEST_CHOPPING);
     }
 
