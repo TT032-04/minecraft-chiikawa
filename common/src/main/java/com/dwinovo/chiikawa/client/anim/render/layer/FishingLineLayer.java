@@ -50,6 +50,11 @@ public final class FishingLineLayer implements RenderLayer {
 
     private final BoneTransformWalker walker = new BoneTransformWalker();
 
+    public FishingLineLayer() {
+        // A rod whose line is out is drawn without its bobber, see FishingRodCast.
+        FishingRodCast.register();
+    }
+
     /**
      * What the layer draws a frame: where the bobber is from the pet, in blocks, how far into its flight it is and whether it
      * is under.

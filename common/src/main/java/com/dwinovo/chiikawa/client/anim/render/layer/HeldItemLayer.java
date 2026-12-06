@@ -77,15 +77,31 @@ public final class HeldItemLayer implements RenderLayer {
         // Cancel the entity-level scale(1/16): items expect block-unit space.
         ctx.poseStack().scale(16f, 16f, 16f);
         intoFist(ctx.poseStack());
-        mc.getItemRenderer().renderStatic(
-                stack,
-                ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                ctx.packedLight(),
-                OverlayTexture.NO_OVERLAY,
-                ctx.poseStack(),
-                ctx.bufferSource(),
-                mc.level,
-                0);
+        net.minecraft.world.entity.LivingEntity holder = ctx.state().get(PetData.HOLDER);
+        if (holder != null && stack.is(com.dwinovo.chiikawa.init.InitTag.ENTITY_FISHER_TOOLS)) {
+            // A rod is asked of its holder, so that it is drawn bobberless while the pet's line is out.
+            mc.getItemRenderer().renderStatic(
+                    holder,
+                    stack,
+                    ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                    false,
+                    ctx.poseStack(),
+                    ctx.bufferSource(),
+                    mc.level,
+                    ctx.packedLight(),
+                    OverlayTexture.NO_OVERLAY,
+                    0);
+        } else {
+            mc.getItemRenderer().renderStatic(
+                    stack,
+                    ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                    ctx.packedLight(),
+                    OverlayTexture.NO_OVERLAY,
+                    ctx.poseStack(),
+                    ctx.bufferSource(),
+                    mc.level,
+                    0);
+        }
         ctx.poseStack().popPose();
     }
 

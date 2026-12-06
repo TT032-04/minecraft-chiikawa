@@ -268,6 +268,7 @@ public abstract class ChiikawaEntityRenderer<T extends Entity> extends EntityRen
             state.put(PetData.WORN_BAG, pet.getItemBySlot(EquipmentSlot.CHEST));
             state.put(PetData.ARMOR_CHEST, pet.getWornArmor(AbstractPet.ARMOR_CHEST));
             state.put(PetData.ARMOR_FEET, pet.getWornArmor(AbstractPet.ARMOR_FEET));
+            state.put(PetData.HOLDER, pet);
             state.put(PetData.BOBBER, com.dwinovo.chiikawa.client.anim.render.layer.FishingLineLayer.viewOf(pet, partialTick));
         }
 

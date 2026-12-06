@@ -37,8 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * throwing a bobber a player would watch. It casts, and then waits out a timer; each time the timer runs down the pet
  * has {@link #CATCH_CHANCE} of a bite, which it reels in a moment later into a catch from the game's own fishing loot,
  * as a player's line would bring in (fish, now and then junk or treasure, better with Luck of the Sea). A timer that
- * runs down without a bite is a miss, and the pet waits out another; after {@link #RECAST_AFTER} misses in a row it
- * reels the line in and casts again. A catch goes into the pet's bag, what does not fit pops out at its feet, and the
+ * runs down without a bite is a miss. Catch or miss, the line is then taken in, with a pause of {@link #RETRIEVE_PAUSE}
+ * ticks in which nothing of it is left on the water, and cast out again. A catch goes into the pet's bag, what does not fit pops out at its feet, and the
  * rod wears by one for each. Every catch is counted towards the slip the pet carries, if the work has one.
  *
  * <p>How long a wait is depends on the rod: {@link #intervalTicks} gets shorter with Lure. The fishing is a session:
@@ -60,8 +60,8 @@ public final class Fishing implements Step {
     public static final int CATCHES_PER_SESSION = 6;
     /** How likely a bite is each time the timer runs down. */
     public static final float CATCH_CHANCE = 0.5F;
-    /** How many misses in a row make the pet reel in and cast again. */
-    public static final int RECAST_AFTER = 3;
+    /** How many ticks the line is in, after a catch or a miss, before the pet casts it out again: most of a second. */
+    static final int RETRIEVE_PAUSE = 16;
     /** How long a timer is, with a rod that has no Lure: five seconds. */
     static final int BASE_INTERVAL = 100;
     /** How much shorter a timer is for each level of Lure: a second. */
@@ -93,7 +93,8 @@ public final class Fishing implements Step {
     private int wait;
     /** Ticks until a bite is reeled in; none while there is no bite. */
     private int bite;
-    private int misses;
+    /** Ticks until the line is cast again after it was taken in; none while it is out or at the start. */
+    private int pause;
     private int catches;
 
     /**
@@ -160,6 +161,15 @@ public final class Fishing implements Step {
             wait = FIRST_WAIT;
         }
         ticks++;
+        if (pause > 0) {
+            // The line is in. Whatever came of it is over and nothing of it is left on the water; then the next cast.
+            pause--;
+            if (pause == 0) {
+                cast(handle, level, pet, line);
+                wait = nextWait(pet, rod);
+            }
+            return StepStatus.RUNNING;
+        }
         if (bite > 0) {
             bite--;
             if (bite == 0) {
@@ -179,17 +189,12 @@ public final class Fishing implements Step {
         }
         // The timer has run down.
         if (pet.getRandom().nextFloat() < CATCH_CHANCE) {
-            misses = 0;
             bite = BITE_TICKS;
             sight(level, line, true);
         } else {
-            misses++;
+            // A miss: the line is taken in with nothing on it, and cast again.
             sight(level, line, false);
-            if (misses >= RECAST_AFTER) {
-                misses = 0;
-                cast(handle, level, pet, line);
-            }
-            wait = nextWait(pet, rod);
+            retrieve(handle, level, pet, line, false);
         }
         return StepStatus.RUNNING;
     }
@@ -232,10 +237,7 @@ public final class Fishing implements Step {
 
     /** The bite is reeled in: a catch into the bag, the rod worn, the catch counted, and the line out again. */
     private void reel(Handle handle, ServerLevel level, AbstractPet pet, ItemStack rod, Vec3 line) {
-        handle.action(PetAction.HARVEST);
-        handle.swing();
-        level.playSound(null, spot, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0F,
-            0.4F / (pet.getRandom().nextFloat() * 0.4F + 0.8F));
+        retrieve(handle, level, pet, line, true);
         level.sendParticles(ParticleTypes.SPLASH, line.x, line.y, line.z, 12, 0.3, 0.1, 0.3, 0.1);
         for (ItemStack caught : catchOf(level, pet, rod, line)) {
             ItemStack left = pet.pockets().stow(caught);
@@ -250,7 +252,22 @@ public final class Fishing implements Step {
         mend(pet, rod);
         catches++;
         workCounter.ifPresent(counter -> handle.reportWork(counter, 1));
-        wait = nextWait(pet, rod);
+    }
+
+    /**
+     * Takes the line in, after a catch or a miss: a pull of the rod, the bobber gone from the water and the rod drawn
+     * with its bobber again, and a short pause before the next cast so that the one does not run into the other.
+     *
+     * @param caught whether there is a catch on the line, which the pull is a hard one for
+     */
+    private void retrieve(Handle handle, ServerLevel level, AbstractPet pet, Vec3 line, boolean caught) {
+        handle.action(PetAction.HARVEST);
+        handle.swing();
+        level.playSound(null, spot, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, caught ? 1.0F : 0.4F,
+            0.4F / (pet.getRandom().nextFloat() * 0.4F + 0.8F));
+        pet.reelInBobber();
+        bite = 0;
+        pause = RETRIEVE_PAUSE;
     }
 
     /**

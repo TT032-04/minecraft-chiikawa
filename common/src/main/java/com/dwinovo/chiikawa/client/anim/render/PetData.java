@@ -26,7 +26,9 @@ public enum PetData {
     /** What the pet wears on its head, its hands (a chestplate) and its feet, consumed by {@code ArmorLayer}. */
     ARMOR_CHEST, ARMOR_FEET,
     /** What a fishing pet's bobber is doing, a {@code FishingLineLayer.View}, or none while no line is out. */
-    BOBBER;
+    BOBBER,
+    /** The creature the frame is drawn for, which what it holds is asked of, as a rod is for its cast look. */
+    HOLDER;
 
     /** Cached values() to avoid per-frame allocation; treat as immutable. */
     public static final PetData[] VALUES = values();
