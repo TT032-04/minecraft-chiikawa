@@ -5,7 +5,12 @@ import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.item.ItemPropertyFunction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+import com.dwinovo.chiikawa.Constants;
 
 /**
  * Gives a fishing rod in a pet's hand the look a player's has while the line is out: the rod without the bobber tied
@@ -29,11 +34,27 @@ final class FishingRodCast {
         }
         registered = true;
         ItemPropertyFunction vanilla = ItemProperties.getProperty(Items.FISHING_ROD, CAST);
-        ItemProperties.register(Items.FISHING_ROD, CAST, (ClampedItemPropertyFunction) (stack, level, holder, seed) -> {
+        ClampedItemPropertyFunction wrapped = (stack, level, holder, seed) -> {
             if (holder instanceof AbstractPet pet && pet.bobberState() != AbstractPet.BOBBER_NONE) {
                 return 1.0F;
             }
             return vanilla == null ? 0.0F : vanilla.call(stack, level, holder, seed);
-        });
+        };
+        try {
+            // The game's register method is private (a loader makes it public), and its name is not the same in the
+            // game as in the source, so it is found by what it takes and not by what it is called.
+            for (Method method : ItemProperties.class.getDeclaredMethods()) {
+                if (Modifier.isStatic(method.getModifiers())
+                    && Arrays.equals(method.getParameterTypes(), new Class<?>[] {Item.class, ResourceLocation.class, ClampedItemPropertyFunction.class})) {
+                    method.setAccessible(true);
+                    method.invoke(null, Items.FISHING_ROD, CAST, wrapped);
+                    return;
+                }
+            }
+            Constants.LOG.warn("No way found to give a pet's fishing rod its cast look");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // The rod keeps the look it has: with its bobber on, which is only a look.
+            Constants.LOG.warn("Could not give a pet's fishing rod its cast look", e);
+        }
     }
 }
