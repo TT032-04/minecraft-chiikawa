@@ -208,6 +208,28 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
      */
     private static final EntityDataAccessor<Boolean> TRIDENT_AWAY = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.BOOLEAN);
 
+    /**
+     * What a fishing pet's bobber is doing: {@link #BOBBER_NONE} for no line out, {@link #BOBBER_FLOATING} for a bobber
+     * on the water, {@link #BOBBER_BITING} for one pulled under by a bite. Synced so that every client draws the bobber
+     * and the line from the rod to it, with no entity for a server to forget about.
+     */
+    private static final EntityDataAccessor<Byte> BOBBER_STATE = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.BYTE);
+    /** Where the bobber floats, a point on the water. */
+    private static final EntityDataAccessor<org.joml.Vector3f> BOBBER_POS = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.VECTOR3);
+    /** The game time the bobber was cast at, which the client flies it from the rod to the water by. */
+    private static final EntityDataAccessor<Long> BOBBER_CAST_AT = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.LONG);
+
+    /** No line out. */
+    public static final byte BOBBER_NONE = 0;
+    /** A bobber floating on the water. */
+    public static final byte BOBBER_FLOATING = 1;
+    /** A bobber pulled under by a bite. */
+    public static final byte BOBBER_BITING = 2;
+    /** How many ticks a bobber may go without being held out by the fishing, before the pet takes it in on its own. */
+    private static final int BOBBER_STALE_TICKS = 10;
+    /** The game time the fishing last held the bobber out, so that a line nobody tends is taken in. Server only. */
+    private long bobberHeldAt;
+
     /** How long a thrown trident is waited for before it is put back in the pet's hand, in ticks. */
     private static final int TRIDENT_RECALL_TICKS = 600;
     /** How long a thrown trident has been out before the pet may take it, so that it is not taken as it leaves. */
@@ -827,6 +849,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         }
         PetExams.upkeep(this);
         upkeepTrident();
+        upkeepBobber();
         if (!returnedHelmet.isEmpty()) {
             spawnAtLocation(returnedHelmet);
             returnedHelmet = ItemStack.EMPTY;
@@ -892,6 +915,8 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt) {
+            // A pet that is struck lets go of its line.
+            reelInBobber();
             PetMind.post(this, new Message.Hurt(Optional.ofNullable(source.getEntity()).map(Entity::getUUID)));
         }
         return hurt;
@@ -1024,6 +1049,77 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         for (ThrownTrident stray : serverLevel.getEntitiesOfClass(ThrownTrident.class, getBoundingBox().inflate(48.0D),
                 found -> found.getOwner() == this && !found.getUUID().equals(thrownTridentId))) {
             stray.discard();
+        }
+    }
+
+    /** @return what the pet's bobber is doing, one of {@link #BOBBER_NONE}, {@link #BOBBER_FLOATING}, {@link #BOBBER_BITING} */
+    public byte bobberState() {
+        return this.entityData.get(BOBBER_STATE);
+    }
+
+    /** @return where the bobber floats; only worth reading while {@link #bobberState} is not {@link #BOBBER_NONE} */
+    public net.minecraft.world.phys.Vec3 bobberPoint() {
+        org.joml.Vector3f at = this.entityData.get(BOBBER_POS);
+        return new net.minecraft.world.phys.Vec3(at.x(), at.y(), at.z());
+    }
+
+    /** @return the game time the bobber was cast at */
+    public long bobberCastAt() {
+        return this.entityData.get(BOBBER_CAST_AT);
+    }
+
+    /**
+     * Casts the bobber out to a point on the water: it flies from the rod and floats there until it is taken in. Server
+     * only; the fishing calls it again each time it casts.
+     *
+     * @param point where the bobber floats
+     */
+    public void castBobber(net.minecraft.world.phys.Vec3 point) {
+        if (level().isClientSide) {
+            return;
+        }
+        this.entityData.set(BOBBER_POS, new org.joml.Vector3f((float) point.x, (float) point.y, (float) point.z));
+        this.entityData.set(BOBBER_CAST_AT, level().getGameTime());
+        this.entityData.set(BOBBER_STATE, BOBBER_FLOATING);
+        bobberHeldAt = level().getGameTime();
+    }
+
+    /**
+     * Says what the bobber does while it is out, and that the fishing still has it out: called every tick of the
+     * fishing. A line that is not held out for a few ticks is taken in by {@link #upkeepBobber}.
+     *
+     * @param biting whether a bite has pulled the bobber under
+     */
+    public void holdBobber(boolean biting) {
+        if (level().isClientSide || bobberState() == BOBBER_NONE) {
+            return;
+        }
+        byte wanted = biting ? BOBBER_BITING : BOBBER_FLOATING;
+        if (bobberState() != wanted) {
+            this.entityData.set(BOBBER_STATE, wanted);
+        }
+        bobberHeldAt = level().getGameTime();
+    }
+
+    /** Takes the bobber in: no bobber and no line are drawn after it. Safe to call with none out. */
+    public void reelInBobber() {
+        if (!level().isClientSide && bobberState() != BOBBER_NONE) {
+            this.entityData.set(BOBBER_STATE, BOBBER_NONE);
+        }
+    }
+
+    /**
+     * Looked at every tick the pet's AI runs, whatever the pet is doing: a bobber that the fishing no longer holds out,
+     * because the pet was hurt, moved or told to do something else, or because the rod is gone from its hand, is taken
+     * in, so that no bobber is left floating on the water, or in the picture of a pet that has gone elsewhere.
+     */
+    private void upkeepBobber() {
+        if (bobberState() == BOBBER_NONE) {
+            return;
+        }
+        boolean holdsRod = getMainHandItem().is(com.dwinovo.chiikawa.init.InitTag.ENTITY_FISHER_TOOLS);
+        if (!holdsRod || level().getGameTime() - bobberHeldAt > BOBBER_STALE_TICKS) {
+            reelInBobber();
         }
     }
 
@@ -1237,6 +1333,9 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         this.entityData.define(PERFORMANCE, "");
         this.entityData.define(RULES, new CompoundTag());
         this.entityData.define(TRIDENT_AWAY, false);
+        this.entityData.define(BOBBER_STATE, BOBBER_NONE);
+        this.entityData.define(BOBBER_POS, new org.joml.Vector3f());
+        this.entityData.define(BOBBER_CAST_AT, 0L);
         this.entityData.define(WORN_CHEST, ItemStack.EMPTY);
         this.entityData.define(WORN_FEET, ItemStack.EMPTY);
     }
@@ -1546,6 +1645,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     /** A pet that falls loses the slip it carried: the job failed and pays nothing. */
     @Override
     public void die(DamageSource source) {
+        reelInBobber();
         setTask(null);
         if (level() instanceof ServerLevel server && getOwnerUUID() != null) {
             // Its doll is what is left to find now, and that is on the floor, not in a roster.

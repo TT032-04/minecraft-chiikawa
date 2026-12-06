@@ -24,7 +24,9 @@ public enum PetData {
     /** Worn {@link net.minecraft.world.item.ItemStack} snapshot consumed by {@code BagLayer} and the strap rules. */
     WORN_BAG,
     /** What the pet wears on its head, its hands (a chestplate) and its feet, consumed by {@code ArmorLayer}. */
-    ARMOR_CHEST, ARMOR_FEET;
+    ARMOR_CHEST, ARMOR_FEET,
+    /** What a fishing pet's bobber is doing, a {@code FishingLineLayer.View}, or none while no line is out. */
+    BOBBER;
 
     /** Cached values() to avoid per-frame allocation; treat as immutable. */
     public static final PetData[] VALUES = values();

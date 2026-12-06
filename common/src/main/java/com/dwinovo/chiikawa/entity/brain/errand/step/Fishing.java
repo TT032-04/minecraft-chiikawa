@@ -23,6 +23,7 @@ import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -46,6 +47,11 @@ import net.minecraft.world.phys.Vec3;
  * putting the catch away, are let through. It gives up if the spot is not one after all, or the pet has been moved off
  * it, or the rod is gone from its hand. Nothing it does is left half done: a pet cut off while it waits has lost only
  * the wait.
+ *
+ * <p>The line is seen: on a cast the pet throws a bobber to the water, which {@link AbstractPet#castBobber} syncs to
+ * every client that draws it with the line from the rod, and it dips when there is a bite. The bobber is a few synced
+ * values on the pet, not an entity, so nothing is left floating if the server forgets it: the step takes it in when it
+ * ends however it ends ({@link #release}), and the pet takes in any bobber the fishing has stopped holding out.
  */
 public final class Fishing implements Step {
     /** The most ticks a session lasts, which the errand's time is made to have room for beside the walk to the shore. */
@@ -62,6 +68,10 @@ public final class Fishing implements Step {
     static final int LURE_STEP = 20;
     /** The shortest a timer is, however good the rod. */
     static final int MIN_INTERVAL = 20;
+    /** The most experience a catch is worth, as a player's is: one to six. */
+    private static final int MAX_CATCH_EXPERIENCE = 6;
+    /** How much wear a point of experience repairs on a rod with Mending. */
+    private static final int MENDING_PER_EXPERIENCE = 2;
     /** How many ticks a bite is seen before the pet reels it in. */
     private static final int BITE_TICKS = 12;
     /** How many ticks there are between looks at whether the spot is still one, which reads many blocks. */
@@ -154,9 +164,12 @@ public final class Fishing implements Step {
             bite--;
             if (bite == 0) {
                 reel(handle, level, pet, rod, line);
+            } else {
+                pet.holdBobber(true);
             }
             return StepStatus.RUNNING;
         }
+        pet.holdBobber(false);
         wait--;
         if (wait > 0) {
             if (ticks % RIPPLE_EVERY == 0) {
@@ -196,6 +209,7 @@ public final class Fishing implements Step {
     private void cast(Handle handle, ServerLevel level, AbstractPet pet, Vec3 line) {
         handle.action(PetAction.HARVEST);
         handle.swing();
+        pet.castBobber(line);
         level.playSound(null, spot, SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F,
             0.4F / (pet.getRandom().nextFloat() * 0.4F + 0.8F));
         level.sendParticles(ParticleTypes.SPLASH, line.x, line.y, line.z, 6, 0.2, 0.0, 0.2, 0.02);
@@ -208,6 +222,8 @@ public final class Fishing implements Step {
             level.sendParticles(ParticleTypes.FISHING, line.x, line.y, line.z, 8, 0.25, 0.0, 0.25, 0.02);
             level.sendParticles(ParticleTypes.BUBBLE, line.x, line.y - 0.2, line.z, 4, 0.2, 0.1, 0.2, 0.02);
         } else {
+            // A miss: the fish nosed the bait and left, a faint plink and a few ripples, nothing to reel in.
+            level.playSound(null, spot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.08F, 1.6F);
             level.sendParticles(ParticleTypes.FISHING, line.x, line.y, line.z, 2, 0.15, 0.0, 0.15, 0.01);
         }
     }
@@ -229,9 +245,23 @@ public final class Fishing implements Step {
             // 1.20.1 uses the old Consumer-callback hurtAndBreak signature.
             rod.hurtAndBreak(toolWear, pet, worn -> worn.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         }
+        mend(pet, rod);
         catches++;
         workCounter.ifPresent(counter -> handle.reportWork(counter, 1));
         wait = nextWait(pet, rod);
+    }
+
+    /**
+     * Mending: a player's catch brings experience, one to six points, that a rod with Mending is repaired by, two points
+     * of wear for each. A pet picks nothing up off the water, so the rod is repaired by what the catch is worth, as
+     * the game repairs it. Nothing is done for a rod without Mending or one that is not worn.
+     */
+    private static void mend(AbstractPet pet, ItemStack rod) {
+        if (rod.isEmpty() || !rod.isDamaged() || rod.getEnchantmentLevel(Enchantments.MENDING) <= 0) {
+            return;
+        }
+        int experience = 1 + pet.getRandom().nextInt(MAX_CATCH_EXPERIENCE);
+        rod.setDamageValue(Math.max(0, rod.getDamageValue() - experience * MENDING_PER_EXPERIENCE));
     }
 
     /**
@@ -250,6 +280,12 @@ public final class Fishing implements Step {
             .create(LootContextParamSets.FISHING);
         LootTable table = level.getServer().getLootData().getLootTable(BuiltInLootTables.FISHING);
         return table.getRandomItems(params);
+    }
+
+    /** However the fishing ends, the line is taken in: the bobber is gone from the water and the rod is not drawn tied to it. */
+    @Override
+    public void release(Handle handle) {
+        LiveHandle.of(handle).pet().reelInBobber();
     }
 
     @Override

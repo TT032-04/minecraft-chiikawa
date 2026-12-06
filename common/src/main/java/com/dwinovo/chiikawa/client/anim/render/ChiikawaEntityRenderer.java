@@ -148,6 +148,7 @@ public abstract class ChiikawaEntityRenderer<T extends Entity> extends EntityRen
         addRenderLayer(new HeldItemLayer(PropBone.bones()));
         addRenderLayer(new BagLayer());
         addRenderLayer(new ArmorLayer());
+        addRenderLayer(new com.dwinovo.chiikawa.client.anim.render.layer.FishingLineLayer());
         // A bag's strap is part of the pet's own model, there only while a bag worn
         // that way is on.
         for (BagItem.Wear wear : BagItem.Wear.values()) {
@@ -267,6 +268,7 @@ public abstract class ChiikawaEntityRenderer<T extends Entity> extends EntityRen
             state.put(PetData.WORN_BAG, pet.getItemBySlot(EquipmentSlot.CHEST));
             state.put(PetData.ARMOR_CHEST, pet.getWornArmor(AbstractPet.ARMOR_CHEST));
             state.put(PetData.ARMOR_FEET, pet.getWornArmor(AbstractPet.ARMOR_FEET));
+            state.put(PetData.BOBBER, com.dwinovo.chiikawa.client.anim.render.layer.FishingLineLayer.viewOf(pet, partialTick));
         }
 
         if (entity instanceof ChiikawaAnimated animated) {
