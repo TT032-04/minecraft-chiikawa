@@ -257,7 +257,7 @@ public final class Fishing implements Step {
      * the game repairs it. Nothing is done for a rod without Mending or one that is not worn.
      */
     private static void mend(AbstractPet pet, ItemStack rod) {
-        if (rod.isEmpty() || !rod.isDamaged() || rod.getEnchantmentLevel(Enchantments.MENDING) <= 0) {
+        if (rod.isEmpty() || !rod.isDamaged() || EnchantmentHelper.getItemEnchantmentLevel(Enchantments.MENDING, rod) <= 0) {
             return;
         }
         int experience = 1 + pet.getRandom().nextInt(MAX_CATCH_EXPERIENCE);
