@@ -1,7 +1,9 @@
 package com.dwinovo.chiikawa.network;
 
 import com.dwinovo.chiikawa.Constants;
+import com.dwinovo.chiikawa.task.TaskDifficulty;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -10,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class BoardPayloads {
     public static final ResourceLocation BOARD_SLIPS = new ResourceLocation(Constants.MOD_ID, "board_slips");
     public static final ResourceLocation BOARD_UPGRADE = new ResourceLocation(Constants.MOD_ID, "board_upgrade");
+    public static final ResourceLocation BOARD_FILTER = new ResourceLocation(Constants.MOD_ID, "board_filter");
 
     private BoardPayloads() {
     }
@@ -22,16 +25,18 @@ public final class BoardPayloads {
      * @param capability the job it is for
      * @param target how much work it asks for
      * @param taker who took it; empty while it is still up
+     * @param difficulty how hard it is, named on its row
      */
     public record SlipView(ResourceLocation type, ResourceLocation icon, ResourceLocation capability,
-                           int target, String taker) {
+                           int target, String taker, TaskDifficulty difficulty) {
         public static SlipView read(FriendlyByteBuf buffer) {
             return new SlipView(
                 buffer.readResourceLocation(),
                 buffer.readResourceLocation(),
                 buffer.readResourceLocation(),
                 buffer.readVarInt(),
-                buffer.readUtf()
+                buffer.readUtf(),
+                TaskDifficulty.byOrdinal(buffer.readVarInt())
             );
         }
 
@@ -41,6 +46,7 @@ public final class BoardPayloads {
             buffer.writeResourceLocation(capability);
             buffer.writeVarInt(target);
             buffer.writeUtf(taker);
+            buffer.writeVarInt(difficulty.ordinal());
         }
     }
 
@@ -76,12 +82,17 @@ public final class BoardPayloads {
      * @param level how far the board has been paid up
      * @param daily how many slips a day it puts up at that level
      * @param next what the level after it costs and gives
+     * @param filter the one job the board puts slips up for, or empty when it puts up every job's in turn
+     * @param filters the jobs the filter can be set to at this level, in the order the screen lists them
      */
-    public record BoardSlipsPayload(BlockPos board, int level, int daily, NextLevel next, List<SlipView> slips)
+    public record BoardSlipsPayload(BlockPos board, int level, int daily, NextLevel next, List<SlipView> slips,
+                                    Optional<ResourceLocation> filter, List<ResourceLocation> filters)
             implements MusicPayloads.Payload {
         public static BoardSlipsPayload read(FriendlyByteBuf buffer) {
             return new BoardSlipsPayload(buffer.readBlockPos(), buffer.readVarInt(), buffer.readVarInt(),
-                NextLevel.read(buffer), buffer.readList(SlipView::read));
+                NextLevel.read(buffer), buffer.readList(SlipView::read),
+                buffer.readOptional(FriendlyByteBuf::readResourceLocation),
+                buffer.readList(FriendlyByteBuf::readResourceLocation));
         }
 
         @Override
@@ -96,6 +107,8 @@ public final class BoardPayloads {
             buffer.writeVarInt(daily);
             next.write(buffer);
             buffer.writeCollection(slips, (buf, slip) -> slip.write(buf));
+            buffer.writeOptional(filter, FriendlyByteBuf::writeResourceLocation);
+            buffer.writeCollection(filters, FriendlyByteBuf::writeResourceLocation);
         }
     }
 
@@ -118,6 +131,31 @@ public final class BoardPayloads {
         @Override
         public void write(FriendlyByteBuf buffer) {
             buffer.writeBlockPos(board);
+        }
+    }
+
+    /**
+     * A board set to put up one job's slips, or to put up every job's again. Like a level, what it
+     * asks is not trusted: the server checks the player is at the board and the job is one the
+     * board has slips for.
+     *
+     * @param board which board; the server checks the player is still standing at it
+     * @param job the job to put slips up for, or empty for every job in turn
+     */
+    public record BoardFilterPayload(BlockPos board, Optional<ResourceLocation> job) implements MusicPayloads.Payload {
+        public static BoardFilterPayload read(FriendlyByteBuf buffer) {
+            return new BoardFilterPayload(buffer.readBlockPos(), buffer.readOptional(FriendlyByteBuf::readResourceLocation));
+        }
+
+        @Override
+        public ResourceLocation id() {
+            return BOARD_FILTER;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buffer) {
+            buffer.writeBlockPos(board);
+            buffer.writeOptional(job, FriendlyByteBuf::writeResourceLocation);
         }
     }
 }

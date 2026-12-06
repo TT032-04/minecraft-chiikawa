@@ -35,7 +35,8 @@ public final class BoardServerPacketHandler {
         BoardPayloads.NextLevel next = price > 0
             ? new BoardPayloads.NextLevel(price, levels.slipsAt(level + 1), firstPutUpAt(level + 1))
             : BoardPayloads.NextLevel.NONE;
-        return new BoardPayloads.BoardSlipsPayload(pos, level, levels.slipsAt(level), next, board.slipViews());
+        return new BoardPayloads.BoardSlipsPayload(pos, level, levels.slipsAt(level), next, board.slipViews(),
+            board.filter(), board.filterOptions());
     }
 
     /** The kinds of work a board first puts up at this level: what buying it adds besides slips. */
@@ -52,6 +53,27 @@ public final class BoardServerPacketHandler {
         // could not pay sees why rather than clicking at a button that does nothing.
         player.level().getBlockEntity(payload.board(), InitBlockEntities.LABOR_BOARD.get())
             .ifPresent(board -> Services.NETWORK.sendToClient(player, view(payload.board(), board)));
+    }
+
+    public static void handleFilter(BoardPayloads.BoardFilterPayload payload, ServerPlayer player) {
+        setFilter(payload.board(), payload.job(), player);
+        // Whether it was set or not, the screen is sent back as the board now stands.
+        player.level().getBlockEntity(payload.board(), InitBlockEntities.LABOR_BOARD.get())
+            .ifPresent(board -> Services.NETWORK.sendToClient(player, view(payload.board(), board)));
+    }
+
+    /**
+     * Sets a board to one job's slips, or back to every job's, if the player is standing at it.
+     *
+     * @return whether the board was set
+     */
+    public static boolean setFilter(BlockPos pos, Optional<ResourceLocation> job, ServerPlayer player) {
+        if (player.distanceToSqr(pos.getCenter()) > REACH_SQR) {
+            return false;
+        }
+        return player.level().getBlockEntity(pos, InitBlockEntities.LABOR_BOARD.get())
+            .map(board -> board.setFilter(job))
+            .orElse(false);
     }
 
     /**

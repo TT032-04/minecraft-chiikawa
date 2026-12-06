@@ -14,6 +14,7 @@ import com.dwinovo.chiikawa.task.PetTask;
 import com.dwinovo.chiikawa.task.PetTaskType;
 import com.dwinovo.chiikawa.task.PetTaskTypes;
 import com.mojang.serialization.Codec;
+import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -45,6 +46,8 @@ public class LaborBoardBlockEntity extends BlockEntity {
     private static final long NOT_ROLLED = -1L;
     /** Where the level is saved; also what a dropped board keeps of it, under {@code BlockEntityTag}, and what its tooltip reads. */
     static final String LEVEL_TAG = "Level";
+    /** Where the job the board is set to is saved; absent while it puts up every job's. */
+    private static final String FILTER_TAG = "Filter";
     /** How often a board looks at the clock: a second is soon enough for a plate to go up. */
     private static final int CLOCK_TICKS = 20;
 
@@ -61,6 +64,11 @@ public class LaborBoardBlockEntity extends BlockEntity {
      * reckons it: worked out here and sent to the players nearby, who see only this.
      */
     private int hanging;
+    /**
+     * The one job the board puts slips up for, or empty for every job in turn. Set by whoever is at
+     * the board and kept with it; see {@link #setFilter}.
+     */
+    private Optional<ResourceLocation> filter = Optional.empty();
 
     public LaborBoardBlockEntity(BlockPos pos, BlockState state) {
         super(InitBlockEntities.LABOR_BOARD.get(), pos, state);
@@ -148,11 +156,46 @@ public class LaborBoardBlockEntity extends BlockEntity {
         return true;
     }
 
+    /** @return the one job the board puts slips up for, or empty when it puts up every job's in turn */
+    public Optional<ResourceLocation> filter() {
+        return filter;
+    }
+
+    /** @return the jobs the board can be set to at its level: the ones it has slips for */
+    public List<ResourceLocation> filterOptions() {
+        return BoardSlips.jobsAt(PetTaskTypes.all(), BoardLevels.current(), boardLevel);
+    }
+
+    /**
+     * Sets the board to put up one job's slips, or every job's again. The slips nobody has taken or is
+     * walking over to take are rolled anew for it, the ones a pet has a hand on stay as they are.
+     *
+     * @param job the job to put slips up for, or empty for every job in turn
+     * @return whether the board is set so: false for a job the board has no slips for at its level
+     */
+    public boolean setFilter(Optional<ResourceLocation> job) {
+        if (job.isPresent() && !filterOptions().contains(job.get())) {
+            return false;
+        }
+        if (job.equals(filter)) {
+            return true;
+        }
+        // The day's slips are there before they are changed: a board nobody has looked at today has none to roll again.
+        today();
+        filter = job;
+        ServerLevel world = level();
+        long seed = BoardSlips.seed(world.getSeed(), world.getDayTime() / Level.TICKS_PER_DAY, worldPosition);
+        slots = BoardSlips.refill(slots, seed, PetTaskTypes.all(), BoardLevels.current(), boardLevel, filter,
+            world.getGameTime());
+        markUpdated();
+        return true;
+    }
+
     /** @return today's slips as the board screen shows them */
     public List<BoardPayloads.SlipView> slipViews() {
         return today().stream()
             .map(slot -> new BoardPayloads.SlipView(slot.slip().type(), slot.slip().icon(), slot.slip().capability(),
-                slot.slip().target(), slot.claim().map(BoardSlot.Claim::describe).orElse("")))
+                slot.slip().target(), slot.claim().map(BoardSlot.Claim::describe).orElse(""), slot.slip().difficulty()))
             .toList();
     }
 
@@ -163,12 +206,12 @@ public class LaborBoardBlockEntity extends BlockEntity {
         long seed = BoardSlips.seed(world.getSeed(), today, worldPosition);
         if (today != day) {
             day = today;
-            slots = BoardSlips.roll(seed, PetTaskTypes.all(), BoardLevels.current(), boardLevel);
+            slots = BoardSlips.roll(seed, PetTaskTypes.all(), BoardLevels.current(), boardLevel, filter);
             markUpdated();
             return slots;
         }
         // A board upgraded partway through the day puts the slip it just bought up now.
-        List<BoardSlot> grown = BoardSlips.topUp(slots, seed, PetTaskTypes.all(), BoardLevels.current(), boardLevel);
+        List<BoardSlot> grown = BoardSlips.topUp(slots, seed, PetTaskTypes.all(), BoardLevels.current(), boardLevel, filter);
         if (grown != slots) {
             slots = grown;
             markUpdated();
@@ -262,6 +305,7 @@ public class LaborBoardBlockEntity extends BlockEntity {
         if (boardLevel > BoardLevels.FIRST_LEVEL) {
             tag.putInt(LEVEL_TAG, boardLevel);
         }
+        filter.ifPresent(job -> tag.putString(FILTER_TAG, job.toString()));
         tag.put("Slots", SLOTS_CODEC.encodeStart(NbtOps.INSTANCE, slots).getOrThrow(false, Constants.LOG::error));
     }
 
@@ -274,6 +318,9 @@ public class LaborBoardBlockEntity extends BlockEntity {
         boardLevel = tag.contains(LEVEL_TAG, Tag.TAG_INT)
             ? Math.max(BoardLevels.FIRST_LEVEL, tag.getInt(LEVEL_TAG))
             : BoardLevels.FIRST_LEVEL;
+        filter = tag.contains(FILTER_TAG, Tag.TAG_STRING)
+            ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString(FILTER_TAG)))
+            : Optional.empty();
         slots = tag.contains("Slots", Tag.TAG_LIST)
             ? SLOTS_CODEC.parse(NbtOps.INSTANCE, tag.get("Slots")).result().orElse(List.of())
             : List.of();

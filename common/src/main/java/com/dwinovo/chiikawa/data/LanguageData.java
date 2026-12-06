@@ -115,6 +115,7 @@ public final class LanguageData {
                     "Lv.%s", "每天%s张", "升级%s",
                     "升到Lv.%1$s：每天%2$s张", "解锁：%s",
                     "已满级", "你有%1$s个%2$s");
+            addBoardFilterTranslations(adder, "全部（随机）", "当前：%s", "点击可按职业挑选公告板上的工作。", "更换后，还没人接的工作牌会重新抽取。", "难度：%s", "简单", "普通", "困难", "专家", "新难度：%s");
             addPetStatusTranslations(adder, "闲着", "背上双肩包或挎包，可以多装10格");
             addPetScreenTranslations(adder,
                     "干劲十足：还剩%s",
@@ -369,6 +370,7 @@ public final class LanguageData {
                     "Lv.%s", "1日%s枚", "レベルアップ %s",
                     "Lv.%1$sで1日%2$s枚", "新しいお仕事：%s",
                     "最大レベル", "%2$sを%1$s個持っています");
+            addBoardFilterTranslations(adder, "すべて（ランダム）", "表示中：%s", "クリックで職業ごとにお仕事を選べます。", "変更すると、まだ誰も受けていないカードが引き直されます。", "難易度：%s", "かんたん", "ふつう", "むずかしい", "達人", "新しい難易度：%s");
             addPetStatusTranslations(adder, "ひま", "リュックかポーチを背負うと、持ち物が10マス増える");
             addPetScreenTranslations(adder,
                     "やる気まんまん：残り%s",
@@ -628,6 +630,7 @@ public final class LanguageData {
                     "Nv.%s", "%s por dia", "Melhorar %s",
                     "No Nv.%1$s: %2$s por dia", "Novo trabalho: %s",
                     "Totalmente melhorado", "Você tem %1$s × %2$s");
+            addBoardFilterTranslations(adder, "Todos (aleatório)", "Mostrando: %s", "Clique para escolher as fichas por profissão.", "Ao trocar, as fichas que ninguém pegou são sorteadas de novo.", "Dificuldade: %s", "Fácil", "Normal", "Difícil", "Especialista", "Nova dificuldade: %s");
             addPetStatusTranslations(adder, "Sem fazer nada", "Uma mochila de costas ou uma bolsa adiciona mais dez espaços");
             addPetScreenTranslations(adder,
                     "Com vontade de trabalhar: faltam %s",
@@ -884,6 +887,7 @@ public final class LanguageData {
                     "Lv.%s", "하루 %s장", "강화 %s",
                     "Lv.%1$s이면 하루 %2$s장", "새 일: %s",
                     "최고 레벨", "%2$s %1$s개 보유");
+            addBoardFilterTranslations(adder, "전체 (랜덤)", "보는 일감: %s", "눌러서 직업별로 일감을 골라 볼 수 있어.", "바꾸면 아직 아무도 안 받은 일감이 새로 뽑혀.", "난이도: %s", "쉬움", "보통", "어려움", "전문가", "새 난이도: %s");
             addPetStatusTranslations(adder, "한가함", "배낭이나 가방을 메면 10칸이 더 생겨");
             addPetScreenTranslations(adder,
                     "일할 기분: %s 남음",
@@ -1143,6 +1147,7 @@ public final class LanguageData {
                     "Lv.%s", "%s a day", "Upgrade %s",
                     "At Lv.%1$s: %2$s a day", "New work: %s",
                     "Fully upgraded", "You have %1$s × %2$s");
+            addBoardFilterTranslations(adder, "All (random)", "Showing: %s", "Click to pick which job's slips go up.", "Changing it re-rolls slips nobody has taken yet.", "Difficulty: %s", "Easy", "Normal", "Hard", "Expert", "New difficulty: %s");
             addPetStatusTranslations(adder, "Idle", "A rucksack or a pouch adds ten more slots");
             addPetScreenTranslations(adder,
                     "Keen on work: %s left",
@@ -1740,6 +1745,31 @@ public final class LanguageData {
         adder.add("pet_task.chiikawa.melee_hunting.amount", huntingAmount);
         adder.add("pet_task.chiikawa.ranged_hunting", rangedHunting);
         adder.add("pet_task.chiikawa.ranged_hunting.amount", huntingAmount);
+    }
+
+    /**
+     * The board screen's filter and the difficulty names on its rows. {@code all} is the filter's
+     * word for every job in turn; the jobs themselves are named as everywhere else. The difficulty
+     * names are badges on a row and have to stay to a word.
+     *
+     * @param showing the first line of the filter button's tooltip, with the filter's name in it
+     * @param hint what the button does
+     * @param reroll what changing the filter does to the slips already up
+     * @param difficulty the label of a slip's difficulty, with its name in it, in the tooltip of its row
+     * @param newDifficulty what a level that opens up a harder difficulty says of it
+     */
+    private static void addBoardFilterTranslations(Adder adder, String all, String showing, String hint, String reroll,
+            String difficulty, String easy, String normal, String hard, String expert, String newDifficulty) {
+        adder.add("screen.chiikawa.labor_board.filter.all", all);
+        adder.add("screen.chiikawa.labor_board.filter.showing", showing);
+        adder.add("screen.chiikawa.labor_board.filter.hint", hint);
+        adder.add("screen.chiikawa.labor_board.filter.reroll", reroll);
+        adder.add("screen.chiikawa.labor_board.difficulty", difficulty);
+        adder.add("screen.chiikawa.labor_board.difficulty.easy", easy);
+        adder.add("screen.chiikawa.labor_board.difficulty.normal", normal);
+        adder.add("screen.chiikawa.labor_board.difficulty.hard", hard);
+        adder.add("screen.chiikawa.labor_board.difficulty.expert", expert);
+        adder.add("screen.chiikawa.labor_board.unlocks_difficulty", newDifficulty);
     }
 
     /**

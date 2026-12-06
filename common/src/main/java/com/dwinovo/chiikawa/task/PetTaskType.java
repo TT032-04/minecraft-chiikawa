@@ -49,9 +49,20 @@ public record PetTaskType(
     /**
      * @param id this type's id
      * @param random the board's roll
-     * @return a fresh slip of this type
+     * @return a fresh slip of this type at the default difficulty
      */
     public PetTask roll(ResourceLocation id, RandomSource random) {
-        return new PetTask(id, capability, counter, icon, amount.sample(random), reward, 0);
+        return roll(id, random, TaskDifficulty.DEFAULT);
+    }
+
+    /**
+     * @param id this type's id
+     * @param random the board's roll
+     * @param difficulty how hard the slip is: it scales what the slip asks for and picks the loot table it pays from
+     * @return a fresh slip of this type
+     */
+    public PetTask roll(ResourceLocation id, RandomSource random, TaskDifficulty difficulty) {
+        return new PetTask(id, capability, counter, icon, difficulty.scaleAmount(amount.sample(random)),
+            difficulty.rewardTable(reward), 0, difficulty);
     }
 }

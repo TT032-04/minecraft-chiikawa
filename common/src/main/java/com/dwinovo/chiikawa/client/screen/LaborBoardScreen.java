@@ -5,11 +5,13 @@ import com.dwinovo.chiikawa.client.ui.mc.GuiSurface;
 import com.dwinovo.chiikawa.client.ui.mc.ItemIcon;
 import com.dwinovo.chiikawa.client.ui.mc.UiButton;
 import com.dwinovo.chiikawa.network.BoardPayloads;
+import com.dwinovo.chiikawa.network.BoardPayloads.BoardFilterPayload;
 import com.dwinovo.chiikawa.network.BoardPayloads.BoardSlipsPayload;
 import com.dwinovo.chiikawa.network.BoardPayloads.BoardUpgradePayload;
 import com.dwinovo.chiikawa.network.BoardPayloads.SlipView;
 import com.dwinovo.chiikawa.platform.Services;
 import com.dwinovo.chiikawa.shop.Wallet;
+import com.dwinovo.chiikawa.task.TaskDifficulty;
 import com.dwinovo.chiikawa.ui.DrawSurface;
 import com.dwinovo.chiikawa.ui.Rect;
 import com.dwinovo.chiikawa.ui.TextClip;
@@ -21,6 +23,7 @@ import com.dwinovo.chiikawa.ui.widget.Price;
 import com.dwinovo.chiikawa.ui.widget.Slot;
 import com.dwinovo.chiikawa.ui.widget.TitledPanel;
 import com.dwinovo.chiikawa.ui.widget.Tooltip;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,19 +33,31 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * The day's slips on a labor board. The slips themselves are read-only — pets take their
  * own, the owner only looks — so the list is built to be looked at: a row is a picture, a
- * name and a state, and everything else waits under the cursor. The one thing the owner
- * can do here, buy the board a level, sits under a rule at the bottom, away from the
- * slips, with its price on the button.
+ * name, how hard it is and a state, and everything else waits under the cursor. What the owner
+ * can do here is two things: choose which job's slips the board puts up, from the button in the
+ * title bar, and buy the board a level, under a rule at the bottom, away from the slips, with
+ * its price on the button.
+ *
+ * <p>A board that has more slips up than the window has room for shows as many as fit and
+ * scrolls the rest with the wheel.
  */
 public class LaborBoardScreen extends Screen {
-    private static final int WIDTH = 236;
+    private static final int WIDTH = 264;
     /** Room for the word and its price, whichever language it is in. */
     private static final int UPGRADE_MIN_W = 64;
+    /** The filter button sits in the title bar, which is a little taller than it. */
+    private static final int FILTER_H = 14;
+    private static final int FILTER_MIN_W = 56;
+    /** A line of the filter's list of jobs. */
+    private static final int MENU_ROW_H = 14;
+    private static final int BAR_W = 3;
+    private static final String ARROW = "\u25BC ";
 
     private final BlockPos board;
     private final int level;
@@ -50,6 +65,10 @@ public class LaborBoardScreen extends Screen {
     private final BoardPayloads.NextLevel next;
     private final int price;
     private final List<SlipView> slips;
+    /** Which job the board puts slips up for now; empty while it puts up every job's. */
+    private final Optional<ResourceLocation> filter;
+    /** What the filter can be: every job first, then the jobs the board has slips for. */
+    private final List<Optional<ResourceLocation>> options = new ArrayList<>();
     /** What the upgrade is paid in: pictured on the button, named in the tooltip. */
     private final ItemStack coin = Wallet.coins(1);
     private int leftPos;
@@ -57,6 +76,11 @@ public class LaborBoardScreen extends Screen {
     private int panelHeight;
     private int contentY;
     private int footerY;
+    /** How many rows are shown at once, and which slip is the first of them. */
+    private int visible;
+    private int scroll;
+    private boolean menuOpen;
+    private Rect filterArea = new Rect(0, 0, 0, 0);
 
     public LaborBoardScreen(BoardSlipsPayload payload) {
         super(Component.translatable("screen.chiikawa.labor_board"));
@@ -66,19 +90,52 @@ public class LaborBoardScreen extends Screen {
         this.next = payload.next();
         this.price = next.price();
         this.slips = payload.slips();
+        this.filter = payload.filter();
+        options.add(Optional.empty());
+        payload.filters().forEach(job -> options.add(Optional.of(job)));
     }
 
     @Override
     protected void init() {
-        this.panelHeight = BoardLayout.panelHeight(slips.size());
+        this.visible = BoardLayout.visibleRows(this.height, slips.size());
+        this.scroll = Mth.clamp(scroll, 0, maxScroll());
+        this.menuOpen = false;
+        this.panelHeight = BoardLayout.panelHeight(visible);
         this.leftPos = (this.width - WIDTH) / 2;
         this.topPos = PanelFit.top(this.height, panelHeight);
         this.contentY = TitledPanel.contentY(topPos);
         this.footerY = topPos + panelHeight - UiStyle.PAD - UiStyle.CONTROL_H;
         clearWidgets();
+        addRenderableWidget(filterButton());
         if (price > 0) {
             addRenderableWidget(upgradeButton());
         }
+    }
+
+    private int maxScroll() {
+        return Math.max(0, slips.size() - visible);
+    }
+
+    /** The word for one choice of the filter: the job's name, or every job's. */
+    private static Component optionName(Optional<ResourceLocation> job) {
+        return job.map(PetStatusText::jobName)
+            .orElseGet(() -> Component.translatable("screen.chiikawa.labor_board.filter.all"));
+    }
+
+    /** The button in the title bar that opens the list of jobs: wide enough for the longest of them, so it does not change size as it is set. */
+    private UiButton filterButton() {
+        int widest = options.stream().mapToInt(job -> this.font.width(ARROW + optionName(job).getString())).max().orElse(0);
+        int width = Math.max(FILTER_MIN_W, widest + 2 * UiStyle.PAD);
+        int countWidth = slips.isEmpty() ? 0 : this.font.width(countText()) + UiStyle.GAP;
+        int x = leftPos + WIDTH - UiStyle.PAD - countWidth - width;
+        int y = UiStyle.centerIn(topPos, UiStyle.TITLE_H, FILTER_H);
+        this.filterArea = new Rect(x, y, width, FILTER_H);
+        Component label = Component.literal(ARROW).append(optionName(filter));
+        return UiButton.text(x, y, width, FILTER_H, label, () -> menuOpen = !menuOpen);
+    }
+
+    private String countText() {
+        return Component.translatable("screen.chiikawa.labor_board.count", slips.size()).getString();
     }
 
     /** What the next level costs, on the button that buys it. */
@@ -94,8 +151,8 @@ public class LaborBoardScreen extends Screen {
 
     /**
      * The panel, its slips and its footer, drawn right after the game dims what is behind
-     * the screen and before the upgrade button, as the music box draws its own: drawn after
-     * it, the panel would cover it.
+     * the screen and before the buttons, as the music box draws its own: drawn after
+     * it, the panel would cover them.
      */
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics);
@@ -108,12 +165,13 @@ public class LaborBoardScreen extends Screen {
                 leftPos + WIDTH / 2, UiStyle.centerIn(contentY, UiStyle.ROW_H, surface.lineHeight()));
         } else {
             // How many are up belongs beside the title, not in a row of its own.
-            Ui.textRight(surface, Component.translatable("screen.chiikawa.labor_board.count", slips.size()).getString(),
-                right, UiStyle.centerIn(topPos, UiStyle.TITLE_H, surface.lineHeight()), UiTheme.TEXT_MUTED);
-            for (int i = 0; i < slips.size(); i++) {
-                Rect row = rowAt(i);
-                drawRow(surface, slips.get(i), row, row.contains(mouseX, mouseY));
+            Ui.textRight(surface, countText(), right,
+                UiStyle.centerIn(topPos, UiStyle.TITLE_H, surface.lineHeight()), UiTheme.TEXT_MUTED);
+            for (int row = 0; row < visible && scroll + row < slips.size(); row++) {
+                Rect area = rowAt(row);
+                drawRow(surface, slips.get(scroll + row), area, !menuOpen && area.contains(mouseX, mouseY));
             }
+            drawScrollBar(surface);
         }
         // A board with nothing on it today can still be paid up.
         drawFooter(surface);
@@ -127,12 +185,110 @@ public class LaborBoardScreen extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         GuiSurface surface = new GuiSurface(graphics, this.font);
+        if (menuOpen) {
+            surface.onTop(() -> drawMenu(surface, mouseX, mouseY));
+            return;
+        }
+        if (filterArea.contains(mouseX, mouseY)) {
+            surface.onTop(() -> Tooltip.draw(surface, filterDetail(), mouseX, mouseY, this.width, this.height));
+            return;
+        }
         hovered(mouseX, mouseY).ifPresent(slip -> surface.onTop(() ->
             Tooltip.draw(surface, detail(slip), mouseX, mouseY, this.width, this.height)));
         if (footer().contains(mouseX, mouseY)) {
             surface.onTop(() -> Tooltip.draw(surface, upgradeDetail(), mouseX, mouseY, this.width, this.height));
         }
     }
+
+    // ---- the filter's list -----------------------------------------------------
+
+    private int menuWidth() {
+        int widest = options.stream().mapToInt(job -> this.font.width(optionName(job).getString())).max().orElse(0);
+        return Math.max(filterArea.width(), widest + 2 * UiStyle.PAD);
+    }
+
+    private Rect menuArea() {
+        int width = menuWidth();
+        return new Rect(filterArea.right() - width, filterArea.bottom() + 1, width,
+            options.size() * MENU_ROW_H + 2 * UiStyle.TIGHT);
+    }
+
+    private Rect menuRow(int index) {
+        Rect menu = menuArea();
+        return new Rect(menu.x() + UiStyle.TIGHT, menu.y() + UiStyle.TIGHT + index * MENU_ROW_H,
+            menu.width() - 2 * UiStyle.TIGHT, MENU_ROW_H);
+    }
+
+    /** The list of what the board can be set to, over everything else: the one set now is tinted, the one under the cursor blushes. */
+    private void drawMenu(DrawSurface surface, int mouseX, int mouseY) {
+        Rect menu = menuArea();
+        Ui.card(surface, menu.x(), menu.y(), menu.width(), menu.height());
+        for (int i = 0; i < options.size(); i++) {
+            Rect row = menuRow(i);
+            if (options.get(i).equals(filter)) {
+                surface.fillRect(row.x(), row.y(), row.width(), row.height(), UiTheme.ACCENT_PALE);
+            }
+            if (row.contains(mouseX, mouseY)) {
+                Ui.rowHighlight(surface, row);
+            }
+            surface.drawText(optionName(options.get(i)).getString(), row.x() + UiStyle.GAP,
+                UiStyle.centerIn(row.y(), row.height(), surface.lineHeight()), UiTheme.TEXT);
+        }
+    }
+
+    /** What the filter is and does, under the cursor: it is a word on a button until then. */
+    private List<String> filterDetail() {
+        List<String> lines = new ArrayList<>();
+        lines.add(Component.translatable("screen.chiikawa.labor_board.filter.showing", optionName(filter).getString())
+            .getString());
+        lines.add(Component.translatable("screen.chiikawa.labor_board.filter.hint").getString());
+        lines.add(Component.translatable("screen.chiikawa.labor_board.filter.reroll").getString());
+        return lines;
+    }
+
+    /** Asks the server to set the board to this choice; the screen is sent back as the board then stands. */
+    private void choose(Optional<ResourceLocation> job) {
+        menuOpen = false;
+        if (!job.equals(filter)) {
+            Services.NETWORK.sendToServer(new BoardFilterPayload(board, job));
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (menuOpen) {
+            for (int i = 0; i < options.size(); i++) {
+                if (menuRow(i).contains((int) mouseX, (int) mouseY)) {
+                    choose(options.get(i));
+                    return true;
+                }
+            }
+            // A click anywhere else puts the list away and does nothing more, the filter's own button included.
+            menuOpen = false;
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (menuOpen && keyCode == InputConstants.KEY_ESCAPE) {
+            menuOpen = false;
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (!menuOpen && maxScroll() > 0) {
+            scroll = Mth.clamp(scroll - (int) Math.signum(delta), 0, maxScroll());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    // ---- the footer ------------------------------------------------------------
 
     /**
      * How far the board has been paid up, and what that buys — a level is a number until
@@ -165,6 +321,12 @@ public class LaborBoardScreen extends Screen {
                 lines.add(Component.translatable("screen.chiikawa.labor_board.unlocks", PetStatusText.taskName(type))
                     .getString());
             }
+            for (TaskDifficulty difficulty : TaskDifficulty.values()) {
+                if (difficulty.minLevel() == level + 1) {
+                    lines.add(Component.translatable("screen.chiikawa.labor_board.unlocks_difficulty",
+                        difficultyName(difficulty)).getString());
+                }
+            }
             lines.add(Component.translatable("screen.chiikawa.labor_board.purse", purse(), coin.getHoverName()).getString());
         } else {
             lines.add(Component.translatable("screen.chiikawa.labor_board.max_level").getString());
@@ -182,14 +344,46 @@ public class LaborBoardScreen extends Screen {
         return minecraft.player == null ? 0 : Wallet.count(minecraft.player.getInventory());
     }
 
-    private Rect rowAt(int index) {
-        return new Rect(leftPos + UiStyle.PAD, contentY + index * (UiStyle.ROW_H + UiStyle.GAP),
-            WIDTH - 2 * UiStyle.PAD, UiStyle.ROW_H);
+    // ---- the rows --------------------------------------------------------------
+
+    /** The place of the {@code row}th row shown, counted from the first shown; narrower when a bar takes room beside them. */
+    private Rect rowAt(int row) {
+        int bar = maxScroll() > 0 ? BAR_W + UiStyle.GAP : 0;
+        return new Rect(leftPos + UiStyle.PAD, contentY + row * (UiStyle.ROW_H + UiStyle.GAP),
+            WIDTH - 2 * UiStyle.PAD - bar, UiStyle.ROW_H);
+    }
+
+    /** How far down the list the rows shown are, when there are more than fit. */
+    private void drawScrollBar(DrawSurface surface) {
+        if (maxScroll() <= 0) {
+            return;
+        }
+        int x = leftPos + WIDTH - UiStyle.PAD - BAR_W;
+        int height = visible * UiStyle.ROW_H + (visible - 1) * UiStyle.GAP;
+        surface.fillRect(x, contentY, BAR_W, height, UiTheme.DIVIDER);
+        int thumb = Math.max(UiStyle.LINE, height * visible / slips.size());
+        int at = contentY + (height - thumb) * scroll / maxScroll();
+        surface.fillRect(x, at, BAR_W, thumb, UiTheme.ACCENT);
+    }
+
+    /** What a difficulty is called: a word a badge can hold. */
+    private static Component difficultyName(TaskDifficulty difficulty) {
+        return Component.translatable("screen.chiikawa.labor_board.difficulty." + difficulty.id());
+    }
+
+    /** The ink of a difficulty's badge: quiet when it is easy, louder as it gets harder. */
+    private static int difficultyColor(TaskDifficulty difficulty) {
+        return switch (difficulty) {
+            case EASY -> UiTheme.SUCCESS;
+            case NORMAL -> UiTheme.TEXT_MUTED;
+            case HARD -> 0xFFD9902F;
+            case EXPERT -> 0xFFC4483F;
+        };
     }
 
     /**
      * What the owner is at the board to find out: what the work is (its icon), what it is
-     * called, whose job it is, how much of it, and whether anyone has it yet. Which job may
+     * called, whose job it is, how hard it is and how much of it, and whether anyone has it yet. Which job may
      * take a slip decides whether it is any of this owner's business at all, so it is read
      * off the row rather than hunted for — quiet, beside the name, since the name is what
      * tells two rows apart. Only the taker's name waits in {@link #detail}.
@@ -209,11 +403,16 @@ public class LaborBoardScreen extends Screen {
             UiStyle.centerIn(row.y(), row.height(), Badge.height(surface)),
             taken ? UiTheme.SUCCESS : UiTheme.TEXT_MUTED);
 
+        String difficulty = difficultyName(slip.difficulty()).getString();
+        int difficultyWidth = Badge.width(surface, difficulty);
+        int difficultyRight = row.right() - stateWidth - UiStyle.GAP;
+        Badge.draw(surface, difficulty, difficultyRight - difficultyWidth,
+            UiStyle.centerIn(row.y(), row.height(), Badge.height(surface)), difficultyColor(slip.difficulty()));
+
         String amount = PetStatusText.taskAmount(slip.type(), slip.target()).getString();
-        int amountRight = row.right() - stateWidth - UiStyle.GAP;
+        int amountRight = difficultyRight - difficultyWidth - UiStyle.GAP;
         Ui.textRight(surface, amount, amountRight,
             UiStyle.centerIn(row.y(), row.height(), surface.lineHeight()), UiTheme.TEXT_MUTED);
-
 
         String forJob = Component.translatable("screen.chiikawa.labor_board.for_job",
             PetStatusText.jobName(slip.capability())).getString();
@@ -234,6 +433,8 @@ public class LaborBoardScreen extends Screen {
         lines.add(PetStatusText.taskName(slip.type()).getString());
         lines.add(Component.translatable("screen.chiikawa.labor_board.for_job",
             PetStatusText.jobName(slip.capability())).getString());
+        lines.add(Component.translatable("screen.chiikawa.labor_board.difficulty", difficultyName(slip.difficulty()))
+            .getString());
         lines.add(PetStatusText.taskAmount(slip.type(), slip.target()).getString());
         lines.add(slip.taker().isEmpty()
             ? Component.translatable("screen.chiikawa.labor_board.open").getString()
@@ -242,9 +443,9 @@ public class LaborBoardScreen extends Screen {
     }
 
     private Optional<SlipView> hovered(int mouseX, int mouseY) {
-        for (int i = 0; i < slips.size(); i++) {
-            if (rowAt(i).contains(mouseX, mouseY)) {
-                return Optional.of(slips.get(i));
+        for (int row = 0; row < visible && scroll + row < slips.size(); row++) {
+            if (rowAt(row).contains(mouseX, mouseY)) {
+                return Optional.of(slips.get(scroll + row));
             }
         }
         return Optional.empty();

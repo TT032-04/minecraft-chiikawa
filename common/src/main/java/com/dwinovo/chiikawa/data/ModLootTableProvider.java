@@ -9,6 +9,7 @@ import com.dwinovo.chiikawa.init.InitTag;
 import com.dwinovo.chiikawa.qualification.LicenceRequirement;
 import com.dwinovo.chiikawa.qualification.Qualification;
 import com.dwinovo.chiikawa.qualification.QualificationCondition;
+import com.dwinovo.chiikawa.task.TaskDifficulty;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -99,8 +100,6 @@ public final class ModLootTableProvider extends LootTableProvider {
      * slips pay without touching these.
      */
     private static final class SlipRewards implements LootTableSubProvider {
-        private static final float EXTRA_CHANCE = 0.3F;
-
         @Override
         public void generate(BiConsumer<ResourceLocation, LootTable.Builder> output) {
             reward(output, PetTaskTypeData.WEEDING, 1, 2, Items.BREAD, 1, 1, QualificationData.WEEDING);
@@ -115,9 +114,16 @@ public final class ModLootTableProvider extends LootTableProvider {
             reward(output, PetTaskTypeData.LANCE_HUNTING, 4, 7, Items.COOKED_BEEF, 1, 2);
         }
 
+        /**
+         * Every difficulty of a slip type pays from a table of its own: the figures here are what the default
+         * difficulty pays, and the others scale them, see {@link TaskDifficulty#scalePay}.
+         */
         private static void reward(BiConsumer<ResourceLocation, LootTable.Builder> output, ResourceLocation type,
                 int minPay, int maxPay, Item extra, int minExtra, int maxExtra) {
-            output.accept(PetTaskTypeData.reward(type), slipReward(minPay, maxPay, extra, minExtra, maxExtra));
+            for (TaskDifficulty difficulty : TaskDifficulty.values()) {
+                output.accept(difficulty.rewardTable(PetTaskTypeData.reward(type)),
+                    slipReward(difficulty, minPay, maxPay, extra, minExtra, maxExtra));
+            }
         }
 
         /**
@@ -127,29 +133,32 @@ public final class ModLootTableProvider extends LootTableProvider {
          */
         private static void reward(BiConsumer<ResourceLocation, LootTable.Builder> output, ResourceLocation type,
                 int minPay, int maxPay, Item extra, int minExtra, int maxExtra, ResourceLocation licence) {
-            LootTable.Builder table = slipReward(minPay, maxPay, extra, minExtra, maxExtra);
             Qualification qualification = QualificationData.all().get(licence);
-            for (int held = 1; held <= qualification.grades(); held++) {
-                LicenceRequirement grade = new LicenceRequirement(licence, qualification.rank(held));
-                table.withPool(LootPool.lootPool()
-                    .setRolls(ConstantValue.exactly(1))
-                    .when(() -> new QualificationCondition(grade))
-                    .add(TagEntry.expandTag(InitTag.CURRENCY)));
+            for (TaskDifficulty difficulty : TaskDifficulty.values()) {
+                LootTable.Builder table = slipReward(difficulty, minPay, maxPay, extra, minExtra, maxExtra);
+                for (int held = 1; held <= qualification.grades(); held++) {
+                    LicenceRequirement grade = new LicenceRequirement(licence, qualification.rank(held));
+                    table.withPool(LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1))
+                        .when(() -> new QualificationCondition(grade))
+                        .add(TagEntry.expandTag(InitTag.CURRENCY)));
+                }
+                output.accept(difficulty.rewardTable(PetTaskTypeData.reward(type)), table);
             }
-            output.accept(PetTaskTypeData.reward(type), table);
         }
 
-        private static LootTable.Builder slipReward(int minPay, int maxPay, Item extra, int minExtra, int maxExtra) {
+        private static LootTable.Builder slipReward(TaskDifficulty difficulty, int minPay, int maxPay, Item extra,
+                int minExtra, int maxExtra) {
             return LootTable.lootTable()
                 .withPool(LootPool.lootPool()
                     .setRolls(ConstantValue.exactly(1))
                     .add(TagEntry.expandTag(InitTag.CURRENCY)
-                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(minPay, maxPay)))))
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(difficulty.scalePay(minPay), difficulty.scalePay(maxPay))))))
                 .withPool(LootPool.lootPool()
                     .setRolls(ConstantValue.exactly(1))
-                    .when(LootItemRandomChanceCondition.randomChance(EXTRA_CHANCE))
+                    .when(LootItemRandomChanceCondition.randomChance(difficulty.extraChance()))
                     .add(LootItem.lootTableItem(extra)
-                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(minExtra, maxExtra)))));
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(difficulty.scalePay(minExtra), difficulty.scalePay(maxExtra))))));
         }
     }
 }

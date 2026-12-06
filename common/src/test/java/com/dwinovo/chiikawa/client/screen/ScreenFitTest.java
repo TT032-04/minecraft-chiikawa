@@ -55,7 +55,8 @@ class ScreenFitTest {
         fits.add(placed("handbook", SMALLEST, Math.min(HandbookLayout.MAX_HEIGHT, PanelFit.room(SMALLEST))));
         fits.add(placed("shop", SMALLEST, ShopLayout.panelHeight()));
         fits.add(placed("labor board", SMALLEST,
-            BoardLayout.panelHeight(LaborBoardLevelData.LEVELS.slipsAt(LaborBoardLevelData.LEVELS.top()))));
+            BoardLayout.panelHeight(BoardLayout.visibleRows(SMALLEST,
+                LaborBoardLevelData.LEVELS.slipsAt(LaborBoardLevelData.LEVELS.top())))));
         fits.add(placed("album", SMALLEST, AlbumLayout.panelHeight(
             AlbumLayout.pictureHeight(AlbumLayout.pictureWidth(WIDE, SMALLEST)))));
         for (boolean hint : new boolean[] {false, true}) {

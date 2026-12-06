@@ -61,6 +61,13 @@ public final class ForgeModNetworking {
                     BoardServerPacketHandler.handleUpgrade(payload, player);
                 }
             });
+        serverbound(BoardPayloads.BoardFilterPayload.class, BoardPayloads.BoardFilterPayload::read,
+            (payload, context) -> {
+                ServerPlayer player = context.getSender();
+                if (player != null) {
+                    BoardServerPacketHandler.handleFilter(payload, player);
+                }
+            });
         clientbound(ExamDeskPayloads.DeskViewPayload.class, ExamDeskPayloads.DeskViewPayload::read,
             (payload, context) -> ClientExamDeskPacketHandler.handleView(payload));
         serverbound(ExamDeskPayloads.SignUpPayload.class, ExamDeskPayloads.SignUpPayload::read,

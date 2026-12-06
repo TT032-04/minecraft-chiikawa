@@ -19,6 +19,7 @@ import net.minecraft.util.ExtraCodecs;
  * @param target how much of that work finishes it
  * @param reward loot table rolled into the pet's backpack once it is finished
  * @param progress work done so far
+ * @param difficulty how hard it was rolled; a slip saved before slips had one is {@link TaskDifficulty#DEFAULT}
  */
 public record PetTask(
     ResourceLocation type,
@@ -27,7 +28,8 @@ public record PetTask(
     ResourceLocation icon,
     int target,
     ResourceLocation reward,
-    int progress
+    int progress,
+    TaskDifficulty difficulty
 ) {
     /** What a slip written before slips had a picture, or one naming no item, shows: nothing. */
     public static final ResourceLocation NO_ICON = new ResourceLocation("air");
@@ -39,15 +41,22 @@ public record PetTask(
         ModCodecs.strictOptionalField(ResourceLocation.CODEC, "icon", NO_ICON).forGetter(PetTask::icon),
         ExtraCodecs.POSITIVE_INT.fieldOf("target").forGetter(PetTask::target),
         ResourceLocation.CODEC.fieldOf("reward").forGetter(PetTask::reward),
-        ModCodecs.strictOptionalField(ExtraCodecs.NON_NEGATIVE_INT, "progress", 0).forGetter(PetTask::progress)
+        ModCodecs.strictOptionalField(ExtraCodecs.NON_NEGATIVE_INT, "progress", 0).forGetter(PetTask::progress),
+        ModCodecs.strictOptionalField(TaskDifficulty.CODEC, "difficulty", TaskDifficulty.DEFAULT).forGetter(PetTask::difficulty)
     ).apply(instance, PetTask::new));
+
+    /** A slip of the default difficulty, as every slip was before there were others. */
+    public PetTask(ResourceLocation type, ResourceLocation capability, ResourceLocation counter, ResourceLocation icon,
+            int target, ResourceLocation reward, int progress) {
+        this(type, capability, counter, icon, target, reward, progress, TaskDifficulty.DEFAULT);
+    }
 
     /**
      * @param amount work just done
      * @return this slip with that work counted, never past its target
      */
     public PetTask advance(int amount) {
-        return new PetTask(type, capability, counter, icon, target, reward, Math.min(target, progress + amount));
+        return new PetTask(type, capability, counter, icon, target, reward, Math.min(target, progress + amount), difficulty);
     }
 
     public boolean isDone() {

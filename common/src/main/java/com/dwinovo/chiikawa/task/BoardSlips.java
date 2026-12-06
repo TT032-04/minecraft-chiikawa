@@ -1,8 +1,11 @@
 package com.dwinovo.chiikawa.task;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SortedMap;
 import java.util.UUID;
@@ -19,6 +22,8 @@ import net.minecraft.world.level.levelgen.RandomSupport;
 public final class BoardSlips {
     /** Gives every slip a roll of its own, so a board that grows keeps the slips it had. */
     private static final long SLIP_SEED_STEP = 0x632BE59BD9B4E019L;
+    /** Stirs the order the jobs take their turns in apart from the rolls of the slips themselves. */
+    private static final long JOB_ORDER_SALT = 0x5DEECE66DL;
     /** Wild pets only take what owned pets left: from this long after sunrise on. */
     public static final long WILD_CLAIM_DELAY = 12000L;
     /** How long a pet on its way holds a slip before it lapses. */
@@ -48,7 +53,16 @@ public final class BoardSlips {
      */
     public static List<BoardSlot> roll(long seed, SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels,
             int level) {
-        return topUp(List.of(), seed, types, levels, level);
+        return roll(seed, types, levels, level, Optional.empty());
+    }
+
+    /**
+     * @param job the one job the board is set to put slips up for, or empty for every job in turn
+     * @see #roll(long, SortedMap, BoardLevels, int)
+     */
+    public static List<BoardSlot> roll(long seed, SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels,
+            int level, Optional<ResourceLocation> job) {
+        return topUp(List.of(), seed, types, levels, level, job);
     }
 
     /**
@@ -62,22 +76,124 @@ public final class BoardSlips {
      */
     public static List<BoardSlot> topUp(List<BoardSlot> slots, long seed,
             SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels, int level) {
+        return topUp(slots, seed, types, levels, level, Optional.empty());
+    }
+
+    /**
+     * @param job the one job the board is set to put slips up for, or empty for every job in turn
+     * @see #topUp(List, long, SortedMap, BoardLevels, int)
+     */
+    public static List<BoardSlot> topUp(List<BoardSlot> slots, long seed,
+            SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels, int level,
+            Optional<ResourceLocation> job) {
         int wanted = levels.slipsAt(level);
         if (slots.size() >= wanted) {
             return slots;
         }
+        return fill(new ArrayList<>(slots), wanted, seed, types, levels, level, job).orElse(slots);
+    }
+
+    /**
+     * Puts the slips nobody has a hand on up again, for a board that was set to another job: a
+     * slip a pet has taken or is walking over to take stays exactly as it is, and every other
+     * is rolled anew for the job the board is now set to. Rolled from the same seeds as the
+     * day's first slips, so setting a board back gives back the slips it had.
+     *
+     * @param slots what is on the board
+     * @param gameTime the current game time, for reservations
+     * @return the board's slips with the open ones rolled again, or {@code slots} itself if there is nothing to roll from
+     */
+    public static List<BoardSlot> refill(List<BoardSlot> slots, long seed,
+            SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels, int level,
+            Optional<ResourceLocation> job, long gameTime) {
+        List<BoardSlot> kept = new ArrayList<>(slots.size());
+        for (BoardSlot slot : slots) {
+            boolean held = slot.claimed() || slot.reservation().filter(reserved -> reserved.until() > gameTime).isPresent();
+            kept.add(held ? slot : null);
+        }
+        return fill(kept, Math.max(slots.size(), levels.slipsAt(level)), seed, types, levels, level, job).orElse(slots);
+    }
+
+    /**
+     * The jobs a board of this level has slips to put up for: what its filter can be set to.
+     *
+     * @return their capability ids in id order
+     */
+    public static List<ResourceLocation> jobsAt(SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels,
+            int level) {
+        return offered(types, levels, level, Optional.empty()).stream()
+            .map(entry -> entry.getValue().capability())
+            .distinct()
+            .sorted()
+            .toList();
+    }
+
+    /**
+     * Fills the empty places ({@code null}) and the places past the end of {@code slots}, up to
+     * {@code wanted} of them, and keeps the rest.
+     *
+     * @return the board's slips, or empty when there are no types to roll from
+     */
+    private static Optional<List<BoardSlot>> fill(List<BoardSlot> slots, int wanted, long seed,
+            SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels, int level,
+            Optional<ResourceLocation> job) {
+        List<Map.Entry<ResourceLocation, PetTaskType>> offered = offered(types, levels, level, job);
+        if (offered.stream().mapToInt(entry -> entry.getValue().weight()).sum() == 0) {
+            return Optional.empty();
+        }
+        // Every job in turn, rather than whichever the dice favour: a board is never all one job's work while another job
+        // has none, and a job a board has just come to offer is put up at once. The jobs are in a day's order of their own.
+        List<ResourceLocation> jobs = new ArrayList<>(offered.stream()
+            .map(entry -> entry.getValue().capability())
+            .distinct()
+            .sorted()
+            .toList());
+        Collections.shuffle(jobs, new java.util.Random(RandomSupport.mixStafford13(seed ^ JOB_ORDER_SALT)));
+        Map<ResourceLocation, Integer> up = new HashMap<>();
+        for (BoardSlot slot : slots) {
+            if (slot != null) {
+                up.merge(slot.slip().capability(), 1, Integer::sum);
+            }
+        }
+        int boardLevel = levels.clamp(level);
+        while (slots.size() < wanted) {
+            slots.add(null);
+        }
+        for (int i = 0; i < wanted; i++) {
+            if (slots.get(i) != null) {
+                continue;
+            }
+            ResourceLocation next = jobs.get(0);
+            for (ResourceLocation candidate : jobs) {
+                if (up.getOrDefault(candidate, 0) < up.getOrDefault(next, 0)) {
+                    next = candidate;
+                }
+            }
+            up.merge(next, 1, Integer::sum);
+            ResourceLocation chosen = next;
+            List<Map.Entry<ResourceLocation, PetTaskType>> ofJob = offered.stream()
+                .filter(entry -> entry.getValue().capability().equals(chosen))
+                .toList();
+            slots.set(i, rollOne(seed, i, ofJob, boardLevel));
+        }
+        return Optional.of(List.copyOf(slots));
+    }
+
+    /**
+     * The types a board of this level puts up, for the one job it is set to, if that job has any
+     * to put up: a board set to a job it has no work for yet goes by every job rather than hang
+     * nothing.
+     */
+    private static List<Map.Entry<ResourceLocation, PetTaskType>> offered(
+            SortedMap<ResourceLocation, PetTaskType> types, BoardLevels levels, int level,
+            Optional<ResourceLocation> job) {
         List<Map.Entry<ResourceLocation, PetTaskType>> offered = types.entrySet().stream()
             .filter(entry -> entry.getValue().minLevel() <= levels.clamp(level))
             .toList();
-        int totalWeight = offered.stream().mapToInt(entry -> entry.getValue().weight()).sum();
-        if (totalWeight == 0) {
-            return slots;
-        }
-        List<BoardSlot> filled = new ArrayList<>(slots);
-        for (int i = slots.size(); i < wanted; i++) {
-            filled.add(rollOne(seed, i, offered, totalWeight));
-        }
-        return List.copyOf(filled);
+        List<Map.Entry<ResourceLocation, PetTaskType>> forJob = job
+            .map(wanted -> offered.stream().filter(entry -> entry.getValue().capability().equals(wanted)).toList())
+            .orElse(offered);
+        return forJob.isEmpty() ? offered : forJob;
     }
 
     /**
@@ -101,18 +217,39 @@ public final class BoardSlips {
      * the game's random numbers start out alike from seeds that are alike, and a board's
      * seed and its neighbour's are alike, so unstirred, boards side by side put up much the
      * same slips.
+     *
+     * @param ofJob the types of the one job this slip is for
      */
     private static BoardSlot rollOne(long seed, int index,
-            List<Map.Entry<ResourceLocation, PetTaskType>> offered, int totalWeight) {
+            List<Map.Entry<ResourceLocation, PetTaskType>> ofJob, int boardLevel) {
         RandomSource random = RandomSource.create(RandomSupport.mixStafford13(seed + index * SLIP_SEED_STEP));
+        int totalWeight = ofJob.stream().mapToInt(entry -> entry.getValue().weight()).sum();
         int pick = random.nextInt(totalWeight);
-        for (Map.Entry<ResourceLocation, PetTaskType> entry : offered) {
+        Map.Entry<ResourceLocation, PetTaskType> chosen = ofJob.get(ofJob.size() - 1);
+        for (Map.Entry<ResourceLocation, PetTaskType> entry : ofJob) {
             pick -= entry.getValue().weight();
             if (pick < 0) {
-                return BoardSlot.open(entry.getValue().roll(entry.getKey(), random));
+                chosen = entry;
+                break;
             }
         }
-        throw new IllegalStateException("slip weights do not add up to " + totalWeight);
+        return BoardSlot.open(chosen.getValue().roll(chosen.getKey(), random, difficulty(random, boardLevel)));
+    }
+
+    /** How hard a slip rolled on a board of this level is, by the weights of the difficulties it has reached. */
+    private static TaskDifficulty difficulty(RandomSource random, int boardLevel) {
+        int total = 0;
+        for (TaskDifficulty difficulty : TaskDifficulty.values()) {
+            total += difficulty.weightAt(boardLevel);
+        }
+        int pick = random.nextInt(total);
+        for (TaskDifficulty difficulty : TaskDifficulty.values()) {
+            pick -= difficulty.weightAt(boardLevel);
+            if (pick < 0) {
+                return difficulty;
+            }
+        }
+        return TaskDifficulty.DEFAULT;
     }
 
     /**
