@@ -147,10 +147,15 @@ public final class FishingLineLayer implements RenderLayer {
         }
     }
 
-    /** Draws the bobber at the point, a square of the game's bobber picture turned to the camera. */
+    /**
+     * Draws the bobber at the point, a square of the game's bobber picture facing the camera, as the game's own bobber is.
+     * The point is already in the frame the camera looks along: it was put there through the stack, which carries the
+     * view's turn. The game turns its bobber by the camera's orientation to undo that turn, since it draws in the stack's
+     * frame; here the turn is already done, so turning by the camera's orientation as well would turn the picture away
+     * from the camera, edge on and crooked. The picture is only flipped, as the game's is, to stand the right way up.
+     */
     private static void drawBobber(RenderLayerContext ctx, Minecraft mc, Vector3f at) {
         Matrix4f pose = new Matrix4f().translation(at)
-            .rotate(mc.getEntityRenderDispatcher().cameraOrientation())
             .rotateY((float) Math.PI)
             .scale(BOBBER_SIZE * 2.0F);
         Matrix3f normal = new Matrix3f();
