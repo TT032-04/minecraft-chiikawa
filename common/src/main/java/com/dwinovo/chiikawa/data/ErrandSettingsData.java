@@ -59,8 +59,10 @@ public final class ErrandSettingsData {
         Rests blockWork = Rests.of(NONE, RestSpec.ticksPerSubject(200), NONE);
         // A crop reaped with the tool wears it; a weed or a mushroom picked by hand does not.
         ErrandTunings.HarvestBlock reaping = new ErrandTunings.HarvestBlock(0.8F, 3.0, 0, 1);
-        // A fisher has to be in the block it fishes from and not near it, and its rod wears a little for each catch.
-        ErrandTunings.HarvestBlock fishing = new ErrandTunings.HarvestBlock(0.8F, 1.0, 0, 1);
+        // A fisher has to be at the block it fishes from, within a block and a bit of it, and not merely near; the mover
+        // is let say for a second that it has no way before the pet gives the spot up, since a bank is the edge of a pool
+        // and the way along it is not always found the first time. Its rod wears a little for each catch.
+        ErrandTunings.HarvestBlock fishing = new ErrandTunings.HarvestBlock(0.8F, 1.5, 20, 1);
         ErrandTunings.HarvestBlock byHand = new ErrandTunings.HarvestBlock(0.8F, 3.0, 0, 0);
         ErrandTunings.Footwork footwork = new ErrandTunings.Footwork(1.0F, 1.2F, 10.0, 3.0, 2);
         ErrandTunings.Ranged bow = new ErrandTunings.Ranged(footwork, 15.0, 15, 20);

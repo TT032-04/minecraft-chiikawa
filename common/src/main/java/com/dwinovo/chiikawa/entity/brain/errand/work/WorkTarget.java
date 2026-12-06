@@ -224,8 +224,8 @@ public sealed interface WorkTarget {
     }
 
     /**
-     * A place on a shore where a pet can stand to fish: the block it stands in, with still water of some depth at its
-     * foot and nothing to fall from or be burnt by, see {@link Shores}. There is none to look for, and none held, while
+     * A place on a shore where a pet can stand to fish: the block it stands in, with a pool of still water at its
+     * foot, dug or natural, and nothing to fall from or be burnt by, see {@link Shores}. There is none to look for, and none held, while
      * the pet's bag has no room left for a catch, so that a pet with a full bag goes to put it away instead of standing at
      * the water.
      *

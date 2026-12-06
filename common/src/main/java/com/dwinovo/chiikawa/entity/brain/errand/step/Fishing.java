@@ -66,8 +66,12 @@ public final class Fishing implements Step {
     private static final int BITE_TICKS = 12;
     /** How many ticks there are between looks at whether the spot is still one, which reads many blocks. */
     private static final int LOOK_EVERY = 20;
-    /** How far from its spot, squared, the pet may be and still be fishing from it. */
-    private static final double TOO_FAR_SQR = 4.0;
+    /** How far from its spot, squared, the pet may be and still be fishing from it: two blocks and a half. */
+    private static final double TOO_FAR_SQR = 6.25;
+    /** How long the first wait is, so that a pet that has just cast is seen to catch something soon: two seconds. */
+    private static final int FIRST_WAIT = 40;
+    /** How many ticks there are between the ripples of a line that waits, which show it is out. */
+    private static final int RIPPLE_EVERY = 20;
 
     private final BlockPos spot;
     private final Optional<ResourceLocation> workCounter;
@@ -139,11 +143,11 @@ public final class Fishing implements Step {
         if (catches >= CATCHES_PER_SESSION || ticks >= LONGEST_SESSION || bagIsFull(pet)) {
             return StepStatus.DONE;
         }
-        Vec3 line = Shores.castPoint(spot, side);
+        Vec3 line = Shores.castPoint(level, spot, side);
         handle.lookAt(line);
         if (ticks == 0) {
             cast(handle, level, pet, line);
-            wait = nextWait(pet, rod);
+            wait = FIRST_WAIT;
         }
         ticks++;
         if (bite > 0) {
@@ -155,6 +159,9 @@ public final class Fishing implements Step {
         }
         wait--;
         if (wait > 0) {
+            if (ticks % RIPPLE_EVERY == 0) {
+                level.sendParticles(ParticleTypes.FISHING, line.x, line.y, line.z, 1, 0.05, 0.0, 0.05, 0.0);
+            }
             return StepStatus.RUNNING;
         }
         // The timer has run down.

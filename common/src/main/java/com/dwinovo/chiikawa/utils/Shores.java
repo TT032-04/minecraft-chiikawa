@@ -18,21 +18,25 @@ import net.minecraft.world.phys.Vec3;
  * <p>A fishing spot is the block a pet stands in, and it is one only when all of this holds:
  * <ul>
  *   <li><b>It can be stood in.</b> The pet's block and the one over it are open air, with no liquid and nothing that hurts,
- *       and the block under it is solid on top.</li>
- *   <li><b>The water is at its feet.</b> To one side the water begins at the foot of the bank, as still water, and goes on
- *       for {@link #WATER_AHEAD} blocks with the air above it open, so that a line has somewhere to fall. It is at least
- *       {@link #DEPTH} blocks deep where the line falls and as wide as three blocks there. A puddle, a one block ditch, a
- *       waterfall or a current does not count.</li>
+ *       and the block under it is something a pet stands on: any block with a top, a slab or a path as well as a full
+ *       block, so the banks of a pool somebody built count as much as the banks of a pond.</li>
+ *   <li><b>The water is at its feet.</b> To one side the water begins at the foot of the bank as still water, with nothing
+ *       but air, or at most a fence or a slab, over it. A pool is still water on the surface within two blocks of that
+ *       edge, at least {@link #MIN_POOL} blocks of it, so a hole dug one deep and as wide as two blocks, filled from a
+ *       bucket, is a place to fish, and a puddle of a block or two, a ditch of three, a waterfall or a current is not.
+ *       How deep it is does not matter: a line falls in one block of water as in ten.</li>
  *   <li><b>It is safe.</b> No lava and no fire within {@link #HAZARD_RANGE} blocks, and no drop of more than
  *       {@link #SAFE_DROP} blocks on any side of the pet, which is the fall a pet that is knocked off its feet walks away
  *       from.</li>
  * </ul>
  */
 public final class Shores {
-    /** How many blocks of still water a spot has in a line from the bank, the air over them open. */
-    public static final int WATER_AHEAD = 2;
-    /** How deep the water is where the line falls, which is the second block out from the bank. */
-    public static final int DEPTH = 2;
+    /** How many blocks of still water the surface of a pool has near the foot of the bank, at the least. */
+    public static final int MIN_POOL = 4;
+    /** How far from the water at the foot of the bank, along each horizontal axis, the surface is counted as the pool's. */
+    public static final int POOL_RANGE = 2;
+    /** How far out from the bank the line may fall, if the water goes so far. */
+    public static final int CAST_RANGE = 3;
     /** How far, along each horizontal axis, lava or fire may not be. */
     public static final int HAZARD_RANGE = 2;
     /** The most blocks a pet may fall, which hurts it no more than a step. */
@@ -62,7 +66,7 @@ public final class Shores {
         }
         for (Direction side : Direction.Plane.HORIZONTAL) {
             if (waterAhead(level, feet, side)) {
-                // The dearer checks last: only a block next to water that is deep enough gets this far.
+                // The dearer checks last: only a block next to a pool gets this far.
                 return noHazardNear(level, feet) && noCliffAround(level, feet) ? Optional.of(side) : Optional.empty();
             }
         }
@@ -70,13 +74,17 @@ public final class Shores {
     }
 
     /**
+     * @param level the world
      * @param feet the fishing spot
      * @param side the side the water is on, see {@link #waterSide}
-     * @return where the line falls: the middle of the water's surface the second block out from the bank, which is what the
-     *         pet looks at and where the splashes are
+     * @return where the line falls: the surface of the furthest still water in a line from the foot of the bank, up to
+     *         {@link #CAST_RANGE} blocks out, which is what the pet looks at and where the splashes are
      */
-    public static Vec3 castPoint(BlockPos feet, Direction side) {
-        BlockPos water = feet.below().relative(side, WATER_AHEAD);
+    public static Vec3 castPoint(BlockGetter level, BlockPos feet, Direction side) {
+        BlockPos water = feet.below().relative(side);
+        for (int out = 2; out <= CAST_RANGE && stillWater(level, feet.below().relative(side, out)); out++) {
+            water = feet.below().relative(side, out);
+        }
         return new Vec3(water.getX() + 0.5, water.getY() + 0.9, water.getZ() + 0.5);
     }
 
@@ -84,7 +92,8 @@ public final class Shores {
     private static boolean canStandIn(BlockGetter level, BlockPos feet) {
         BlockPos below = feet.below();
         BlockState floor = level.getBlockState(below);
-        if (!floor.isFaceSturdy(level, below, Direction.UP) || !floor.getFluidState().isEmpty() || hurts(floor)) {
+        // A floor is anything with a top to stand on, which a slab and a path have as a block does; not water, not what hurts.
+        if (floor.getCollisionShape(level, below).isEmpty() || !floor.getFluidState().isEmpty() || hurts(floor)) {
             return false;
         }
         return open(level, feet) && open(level, feet.above());
@@ -96,21 +105,27 @@ public final class Shores {
         return state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty() && !hurts(state);
     }
 
-    /** @return whether still water goes out from the foot of the bank this way, deep enough and wide enough to fish */
+    /** @return whether the water below the block is in the open: no liquid over it and no whole block of a roof */
+    private static boolean exposed(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && !state.isCollisionShapeFullBlock(level, pos);
+    }
+
+    /** @return whether still water is at the foot of the bank this way, in the open, and part of a pool big enough to fish */
     private static boolean waterAhead(BlockGetter level, BlockPos feet, Direction side) {
-        BlockPos floor = feet.below();
-        for (int out = 1; out <= WATER_AHEAD; out++) {
-            if (!stillWater(level, floor.relative(side, out)) || !open(level, feet.relative(side, out))) {
-                return false;
+        BlockPos edge = feet.below().relative(side);
+        if (!stillWater(level, edge) || !exposed(level, feet.relative(side))) {
+            return false;
+        }
+        int pool = 0;
+        for (int dx = -POOL_RANGE; dx <= POOL_RANGE; dx++) {
+            for (int dz = -POOL_RANGE; dz <= POOL_RANGE; dz++) {
+                if (stillWater(level, edge.offset(dx, 0, dz)) && ++pool >= MIN_POOL) {
+                    return true;
+                }
             }
         }
-        BlockPos where = floor.relative(side, WATER_AHEAD);
-        for (int down = 1; down < DEPTH; down++) {
-            if (!stillWater(level, where.below(down))) {
-                return false;
-            }
-        }
-        return stillWater(level, where.relative(side.getClockWise())) && stillWater(level, where.relative(side.getCounterClockWise()));
+        return false;
     }
 
     /** @return whether the block is water that stays where it is, as a pond does and a river's current and a fall do not */
