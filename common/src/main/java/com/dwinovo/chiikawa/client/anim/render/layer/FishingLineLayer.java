@@ -86,13 +86,17 @@ public final class FishingLineLayer implements RenderLayer {
         }
         Minecraft mc = Minecraft.getInstance();
         PoseStack stack = ctx.poseStack();
-        // Where the pet's own origin is, in the camera's space: the stack only turns and scales about it.
-        Vector3f origin = stack.last().pose().transformPosition(new Vector3f());
-        Vector3f water = new Vector3f(origin).add((float) view.offset().x, (float) view.offset().y, (float) view.offset().z);
+        // The stack is the camera's frame, view turn included, then the pet's turn and the 1/16 scale. A place in the
+        // world, as an offset from the pet, goes into that frame by undoing the pet's turn and the scale first, and
+        // then by the stack itself: an offset added to the stack's origin would be turned by the camera's view.
+        Matrix4f frame = stack.last().pose();
+        float turn = (float) Math.toRadians(180.0F - ctx.state().bodyRot);
+        Vector3f water = frame.transformPosition(new Vector3f((float) view.offset().x, (float) view.offset().y,
+            (float) view.offset().z).rotateY(-turn).mul(16.0F));
         Vector3f tip = tipOfRod(ctx, mc);
         if (tip == null) {
             // No rod to be seen, hidden or put away: the line is drawn from the pet itself.
-            tip = new Vector3f(origin).add(0.0F, 0.6F, 0.0F);
+            tip = frame.transformPosition(new Vector3f(0.0F, 0.6F * 16.0F, 0.0F));
         }
         Vector3f bobber = flying(tip, water, view.flight());
         if (view.flight() >= 1.0F) {

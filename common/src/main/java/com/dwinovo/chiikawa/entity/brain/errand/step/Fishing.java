@@ -207,6 +207,8 @@ public final class Fishing implements Step {
 
     /** The cast: a swing of the rod, the sound a bobber makes thrown, and a splash where the line falls. */
     private void cast(Handle handle, ServerLevel level, AbstractPet pet, Vec3 line) {
+        // Body and head turn to the water the line falls in, so that the rod points out over it and not along the bank.
+        handle.faceYaw((float) (Mth.atan2(line.z - pet.getZ(), line.x - pet.getX()) * 57.29578F) - 90.0F);
         handle.action(PetAction.HARVEST);
         handle.swing();
         pet.castBobber(line);
