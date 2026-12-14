@@ -70,6 +70,8 @@ public final class TestView implements PetView {
     private Optional<SocialIdea> socialIdea = Optional.empty();
     private Optional<InvitationDesk.Engagement> engagement = Optional.empty();
     private boolean eager;
+    private boolean hungry;
+    private boolean carriesFood;
     private boolean attackCoolingDown;
     private boolean hasArrows;
     private boolean hasSeeds;
@@ -211,6 +213,13 @@ public final class TestView implements PetView {
     /** Another pet has asked this one to play a scene, and been told yes. */
     public TestView askedToPlay() {
         this.engagement = Optional.of(TestScenes.asked());
+        return this;
+    }
+
+    /** The pet is hungry and has a meal in its bag. */
+    public TestView hungryWithMeal() {
+        this.hungry = true;
+        this.carriesFood = true;
         return this;
     }
 
@@ -455,6 +464,16 @@ public final class TestView implements PetView {
     @Override
     public boolean eager() {
         return eager;
+    }
+
+    @Override
+    public boolean hungry() {
+        return hungry;
+    }
+
+    @Override
+    public boolean carriesFood() {
+        return carriesFood;
     }
 
     @Override

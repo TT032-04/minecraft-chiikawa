@@ -185,6 +185,13 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
      */
     private static final EntityDataAccessor<Long> EAGER_UNTIL = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.LONG);
     /**
+     * The game time the pet is next hungry at; see {@link #isHungry}. A time rather than a countdown for the same
+     * reason as {@link #EAGER_UNTIL}. Nothing (0) until an owned pet has first been seen to, when it is given a full day.
+     */
+    private static final EntityDataAccessor<Long> FED_UNTIL = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.LONG);
+    /** How long a meal keeps a pet from being hungry again: a Minecraft day. */
+    public static final int FULL_TICKS = 24000;
+    /**
      * What the owner's screen shows of the pet's licences, as {@link LicenceView}s worked
      * out on the server; synced only when something shown changes.
      */
@@ -847,6 +854,10 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
             this.entityData.set(EAGER_UNTIL, 0L);
             applyEagerness();
         }
+        if (this.entityData.get(FED_UNTIL) == 0L && isTame()) {
+            // A pet seen to for the first time, or one from before there was hunger: it starts the day full.
+            this.entityData.set(FED_UNTIL, serverLevel.getGameTime() + FULL_TICKS);
+        }
         PetExams.upkeep(this);
         upkeepTrident();
         upkeepBobber();
@@ -1225,6 +1236,25 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         return Math.max(0L, this.entityData.get(EAGER_UNTIL) - level().getGameTime());
     }
 
+    /**
+     * Whether an owned pet has gone without a meal for a day and is hungry. A wild pet, or one not yet seen to, is
+     * never: hunger is what sends a pet to earn its keep, and a wild pet has no keep to earn.
+     */
+    public boolean isHungry() {
+        long until = this.entityData.get(FED_UNTIL);
+        return isTame() && until != 0L && level().getGameTime() >= until;
+    }
+
+    /** A meal eaten, whether it was bought or already in the bag or an owner's: the pet is full for a day again. */
+    public void becomeFull() {
+        this.entityData.set(FED_UNTIL, level().getGameTime() + FULL_TICKS);
+    }
+
+    /** How long the pet has left before it is hungry, in ticks; 0 when it is hungry already. */
+    public long fullTicksLeft() {
+        return Math.max(0L, this.entityData.get(FED_UNTIL) - level().getGameTime());
+    }
+
     /** Keeps the speed bonus in step with the mood, adding or removing it exactly once. */
     private void applyEagerness() {
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
@@ -1329,6 +1359,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         this.entityData.define(INTENT, "");
         this.entityData.define(GIFT, ItemStack.EMPTY);
         this.entityData.define(EAGER_UNTIL, 0L);
+        this.entityData.define(FED_UNTIL, 0L);
         this.entityData.define(LICENCES, new CompoundTag());
         this.entityData.define(PERFORMANCE, "");
         this.entityData.define(RULES, new CompoundTag());
@@ -1528,6 +1559,9 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         if (isEager()) {
             tag.putLong("EagerUntil", this.entityData.get(EAGER_UNTIL));
         }
+        if (this.entityData.get(FED_UNTIL) != 0L) {
+            tag.putLong("FedUntil", this.entityData.get(FED_UNTIL));
+        }
         licences.save(tag);
         giftIntentions.save(tag);
         CompoundTag rules = this.entityData.get(RULES);
@@ -1566,6 +1600,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
             ? ItemStack.of(tag.getCompound("Gift"))
             : ItemStack.EMPTY);
         this.entityData.set(EAGER_UNTIL, tag.getLong("EagerUntil"));
+        this.entityData.set(FED_UNTIL, tag.getLong("FedUntil"));
         applyEagerness();
         refreshJobFromMainhand();
         licences.load(tag);

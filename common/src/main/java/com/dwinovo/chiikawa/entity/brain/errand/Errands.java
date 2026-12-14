@@ -4,6 +4,7 @@ import com.dwinovo.chiikawa.entity.brain.errand.impl.AnswerWhistleErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.impl.CheckResultsErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.impl.CooperateErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.impl.DefendSelfErrand;
+import com.dwinovo.chiikawa.entity.brain.errand.impl.EatErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.impl.FleeErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.impl.FollowOwnerErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.impl.GiftOwnerErrand;
@@ -53,6 +54,7 @@ public final class Errands {
         register(new PickUpItemErrand()),
         register(new TakeTaskErrand()),
         register(new ShopErrand()),
+        register(new EatErrand()),
         register(new OfferGiftErrand()),
         register(new GiftOwnerErrand()),
         register(new SocializeErrand()),

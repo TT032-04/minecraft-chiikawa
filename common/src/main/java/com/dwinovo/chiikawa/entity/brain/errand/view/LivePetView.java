@@ -26,6 +26,7 @@ import com.dwinovo.chiikawa.music.Playable;
 import com.dwinovo.chiikawa.music.PlaybackMode;
 import com.dwinovo.chiikawa.music.ServerMusicSystem;
 import com.dwinovo.chiikawa.qualification.PetExams;
+import com.dwinovo.chiikawa.shop.Meals;
 import com.dwinovo.chiikawa.shop.ShopBasket;
 import com.dwinovo.chiikawa.shop.Wallet;
 import com.dwinovo.chiikawa.social.PetInteractions;
@@ -256,6 +257,26 @@ public final class LivePetView implements PetView {
     @Override
     public boolean eager() {
         return eager.get();
+    }
+
+    @Override
+    public boolean hungry() {
+        return pet.isHungry();
+    }
+
+    @Override
+    public boolean carriesFood() {
+        return Meals.carried(pet.getBackpack()) > 0;
+    }
+
+    @Override
+    public Optional<GlobalPos> foodShop() {
+        Level level = pet.level();
+        return pet.getBrain().getMemory(InitMemory.NEAREST_SHOP.get())
+            .filter(level::isLoaded)
+            .flatMap(pos -> level.getBlockEntity(pos, InitBlockEntities.SHOP.get()))
+            .filter(shop -> Meals.affordable(shop.catalog(), Wallet.count(pet.getBackpack())))
+            .map(shop -> GlobalPos.of(level.dimension(), shop.getBlockPos()));
     }
 
     @Override

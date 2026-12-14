@@ -90,6 +90,7 @@ public final class ErrandFixtures {
         Map.entry(WorkData.PLAY_MUSIC, free().withSong()),
         Map.entry(ErrandIds.TAKE_TASK, free().offeringBoard(east(2))),
         Map.entry(ErrandIds.SHOP, free().shopWorthVisiting(east(2))),
+        Map.entry(ErrandIds.EAT, free().hungryWithMeal()),
         Map.entry(ErrandIds.OFFER_GIFT, free().withPresent().ownerPos(east(2))),
         Map.entry(ErrandIds.GIFT_OWNER, free().holdingGift().ownerPos(east(2))),
         Map.entry(ErrandIds.SOCIALIZE, free().socialPartner(east(2))),

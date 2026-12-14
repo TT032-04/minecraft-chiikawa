@@ -99,6 +99,21 @@ public interface PetView {
     /** @return whether the pet is still in the mood after a proper meal */
     boolean eager();
 
+    /** @return whether the pet is hungry: an owned pet that has gone a day without a meal */
+    default boolean hungry() {
+        return false;
+    }
+
+    /** @return whether the pet has a meal in its bag */
+    default boolean carriesFood() {
+        return false;
+    }
+
+    /** @return the nearest shop, while it has a meal on the shelf that the pet's money pays for */
+    default Optional<GlobalPos> foodShop() {
+        return Optional.empty();
+    }
+
     /** @return the nearest labor board, while it has a slip the pet would take */
     Optional<GlobalPos> offeringBoard();
 
