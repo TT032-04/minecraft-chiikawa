@@ -47,6 +47,9 @@ public final class ErrandSettingsData {
     /** Half a minute: to walk to something and do one thing to it. */
     private static final int HALF_A_MINUTE = 600;
 
+    /** A minute: how long a pet that has fished a session leaves fishing alone, so that it does not fish for ever. */
+    private static final int FISHING_BREAK = 1200;
+
     private static final RestSpec NONE = RestSpec.NONE;
 
     private ErrandSettingsData() {
@@ -101,7 +104,11 @@ public final class ErrandSettingsData {
             entry(WorkData.FELL, errand(50, 0.6F, Fell.LONGEST_CHOPPING + HALF_A_MINUTE, blockWork, reaping)),
             // The farmer's strict order: harvest, then plant, then deliver.
             // A session of fishing, and the half minute to walk to the shore.
-            entry(WorkData.FISH, errand(50, 0.6F, Fishing.LONGEST_SESSION + HALF_A_MINUTE, blockWork, fishing)),
+            // Water never runs out the way crops and trees do, so a session that is done rests the errand for a minute:
+            // the pet goes back to the rest of its day (the chest, wandering, its friends) and fishes again after, as a
+            // farmer or a lumberjack does once what it found is gone. A spot it gave up on is left alone as before.
+            entry(WorkData.FISH, errand(50, 0.6F, Fishing.LONGEST_SESSION + HALF_A_MINUTE,
+                Rests.of(RestSpec.ticks(FISHING_BREAK), RestSpec.ticksPerSubject(200), NONE), fishing)),
             entry(WorkData.PLANT, errand(50, 0.6F, HALF_A_MINUTE, blockWork, new ErrandTunings.PlantBlock(0.8F, 3.0, 0))
                 .yieldingTo(WorkData.HARVEST)),
             entry(WorkData.DELIVER, errand(50, 0.6F, 3000, blockWork, new ErrandTunings.Deliver(0.8F, 2, 3.0, 0))
