@@ -193,7 +193,10 @@ class ErrandFileTest {
         assertEquals("chiikawa:harvest_block", files.get(WorkData.PICK_MUSHROOM).get("action").getAsString());
         for (ResourceLocation errand : new ResourceLocation[] {WorkData.HARVEST, WorkData.PLANT, WorkData.DELIVER}) {
             assertEquals("work", files.get(errand).get("category").getAsString(), errand::toString);
-            assertFalse(files.get(errand).has("counter"), errand::toString);
+            // The reaping carries the counter a harvest slip is counted by; planting and delivering have none.
+            if (!errand.equals(WorkData.HARVEST)) {
+                assertFalse(files.get(errand).has("counter"), errand::toString);
+            }
             assertEquals(new JsonArray(), files.get(errand).get("requires"), errand::toString);
         }
         for (ResourceLocation errand : new ResourceLocation[] {WorkData.WEED, WorkData.PICK_MUSHROOM}) {
