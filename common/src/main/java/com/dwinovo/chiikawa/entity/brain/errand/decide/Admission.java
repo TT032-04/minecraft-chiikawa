@@ -40,7 +40,7 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
         if (!permits.allows(type.category())) {
             return out(trace, type, priority, DecisionTrace.NOT_PERMITTED);
         }
-        if (rests.resting(type.id(), now) && !restIsNotForSlipWork(view)) {
+        if (rests.resting(type.id(), now) && !restIsNotForSlipWork(type, settings, view)) {
             return out(trace, type, priority, DecisionTrace.RESTING);
         }
         T tuning = (T) settings.tuning();
@@ -79,7 +79,7 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
      * follows a session is let past: a work that rests the errand as a whole for giving up, as playing music does when there
      * is no one to hear, keeps that rest, so that a pet is not sent to try again every tick.
      */
-    private boolean restIsNotForSlipWork(PetView view) {
+    private static boolean restIsNotForSlipWork(ErrandType<?, ?> type, ErrandSettings<?> settings, PetView view) {
         boolean carriesSlip = type.workCounter().isPresent() && view.slip().map(PetTask::counter).equals(type.workCounter());
         return carriesSlip && settings.rests().gaveUp().per() != RestSpec.Per.ERRAND;
     }
