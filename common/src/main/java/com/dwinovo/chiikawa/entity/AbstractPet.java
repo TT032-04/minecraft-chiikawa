@@ -198,6 +198,16 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     public static final int FOOD_DECAY_TICKS = 1200;
     /** Ticks since the pet last used up a point; not saved, since a minute is no great loss. */
     private int foodTimer;
+    /** At or above this the bar is full enough for the pet to mend, as a player's must be for it to. */
+    public static final int HEAL_FOOD_MIN = 14;
+    /** How many ticks between the pet mending a point of health, or, with an empty bar, losing one: four seconds. */
+    public static final int FOOD_HEALTH_TICKS = 80;
+    /** How many points of health mended use up a point of the bar. */
+    public static final int HEALS_PER_POINT = 2;
+    /** Ticks towards the next point mended, or the next lost to hunger; neither is saved. */
+    private int foodHealthTimer;
+    /** Points mended since the bar last paid for them. */
+    private int healsSincePaid;
     /**
      * What the owner's screen shows of the pet's licences, as {@link LicenceView}s worked
      * out on the server; synced only when something shown changes.
@@ -870,6 +880,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
                 foodTimer = 0;
                 this.entityData.set(FOOD_LEVEL, food - 1);
             }
+            upkeepFoodHealth();
         }
         PetExams.upkeep(this);
         upkeepTrident();
@@ -1247,6 +1258,39 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     /** How long the mood has left, in ticks; 0 once it has worn off. */
     public long eagerTicksLeft() {
         return Math.max(0L, this.entityData.get(EAGER_UNTIL) - level().getGameTime());
+    }
+
+    /**
+     * What the bar does to the pet's health, as a player's does to theirs: a pet that is full enough mends a point every
+     * four seconds and pays for it out of the bar, and one with nothing left in it loses a point every four seconds.
+     * Unlike a player, a pet that is starving is left on a half heart (one point) and no lower, so that a pet whose
+     * owner has been away and who cannot buy a meal is weak, never dead of it.
+     */
+    private void upkeepFoodHealth() {
+        int food = this.entityData.get(FOOD_LEVEL);
+        if (food < 0 || !isAlive()) {
+            return;
+        }
+        if (food == 0) {
+            healsSincePaid = 0;
+            if (getHealth() > 1.0F && ++foodHealthTimer >= FOOD_HEALTH_TICKS) {
+                foodHealthTimer = 0;
+                setHealth(Math.max(1.0F, getHealth() - 1.0F));
+            }
+            return;
+        }
+        if (food >= HEAL_FOOD_MIN && getHealth() < getMaxHealth()) {
+            if (++foodHealthTimer >= FOOD_HEALTH_TICKS) {
+                foodHealthTimer = 0;
+                heal(1.0F);
+                if (++healsSincePaid >= HEALS_PER_POINT) {
+                    healsSincePaid = 0;
+                    this.entityData.set(FOOD_LEVEL, food - 1);
+                }
+            }
+        } else {
+            foodHealthTimer = 0;
+        }
     }
 
     /** @return how full the pet is, from 0 to {@link #MAX_FOOD}; a pet not yet seen to is full */
