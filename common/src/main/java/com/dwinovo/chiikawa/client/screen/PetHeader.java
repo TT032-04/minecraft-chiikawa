@@ -26,6 +26,7 @@ import com.dwinovo.chiikawa.ui.widget.Bar;
 import com.dwinovo.chiikawa.ui.widget.Bubble;
 import com.dwinovo.chiikawa.ui.widget.Chip;
 import com.dwinovo.chiikawa.ui.widget.Hearts;
+import com.dwinovo.chiikawa.ui.widget.Hunger;
 import com.dwinovo.chiikawa.ui.widget.Segments;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,6 +81,7 @@ final class PetHeader {
         int maxHealth = Math.max(1, Mth.ceil(pet.getMaxHealth()));
         Hearts.draw(surface, left + PetScreenLayout.TEXT_X, top + PetScreenLayout.HEARTS_Y,
             Math.max(0, Mth.ceil(pet.getHealth())), maxHealth);
+        drawHunger(surface, left, top, pet);
         drawOrders(surface, left, top, pet, mouseX, mouseY);
         drawSpeech(surface, left, top, pet, menu.outlook());
     }
@@ -153,6 +155,16 @@ final class PetHeader {
     private static Chip.Face item(ItemStack stack) {
         ItemIcon icon = new ItemIcon(stack);
         return (surface, x, y) -> surface.drawIcon(icon, x, y, FACE);
+    }
+
+    /** The row of drumsticks under the hearts, and what waits under the cursor over it: how full the pet is. */
+    private void drawHunger(GuiSurface surface, int left, int top, AbstractPet pet) {
+        int food = pet.foodLevel();
+        int x = left + PetScreenLayout.TEXT_X;
+        int y = top + PetScreenLayout.HUNGER_Y;
+        Hunger.draw(surface, x, y, food, AbstractPet.MAX_FOOD);
+        notes.add(new Rect(x, y, Hunger.width(AbstractPet.MAX_FOOD), Hunger.SIZE),
+            List.of(Component.translatable("screen.chiikawa.pet.hunger", food, AbstractPet.MAX_FOOD).getString()));
     }
 
     // ---- the orders --------------------------------------------------------------

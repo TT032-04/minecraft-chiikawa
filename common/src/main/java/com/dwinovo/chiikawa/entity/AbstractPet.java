@@ -185,12 +185,19 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
      */
     private static final EntityDataAccessor<Long> EAGER_UNTIL = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.LONG);
     /**
-     * The game time the pet is next hungry at; see {@link #isHungry}. A time rather than a countdown for the same
-     * reason as {@link #EAGER_UNTIL}. Nothing (0) until an owned pet has first been seen to, when it is given a full day.
+     * How full the pet is, from 0 to {@link #MAX_FOOD}, as a player's hunger bar counts it: one point is half a drumstick.
+     * Nothing (-1) until an owned pet has first been seen to, when it is given a full bar. Synced when it changes, which
+     * is a point at a time.
      */
-    private static final EntityDataAccessor<Long> FED_UNTIL = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.LONG);
-    /** How long a meal keeps a pet from being hungry again: a Minecraft day. */
-    public static final int FULL_TICKS = 24000;
+    private static final EntityDataAccessor<Integer> FOOD_LEVEL = SynchedEntityData.defineId(AbstractPet.class, EntityDataSerializers.INT);
+    /** How much the hunger bar holds: ten drumsticks of two points, as a player's does. */
+    public static final int MAX_FOOD = 20;
+    /** At or below this the pet is hungry and sets about eating, as a player at six can no longer sprint. */
+    public static final int HUNGRY_AT = 6;
+    /** How many ticks it takes the pet to use up a point: a minute, so that a full bar lasts a Minecraft day's twenty minutes. */
+    public static final int FOOD_DECAY_TICKS = 1200;
+    /** Ticks since the pet last used up a point; not saved, since a minute is no great loss. */
+    private int foodTimer;
     /**
      * What the owner's screen shows of the pet's licences, as {@link LicenceView}s worked
      * out on the server; synced only when something shown changes.
@@ -854,9 +861,15 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
             this.entityData.set(EAGER_UNTIL, 0L);
             applyEagerness();
         }
-        if (this.entityData.get(FED_UNTIL) == 0L && isTame()) {
-            // A pet seen to for the first time, or one from before there was hunger: it starts the day full.
-            this.entityData.set(FED_UNTIL, serverLevel.getGameTime() + FULL_TICKS);
+        if (isTame()) {
+            int food = this.entityData.get(FOOD_LEVEL);
+            if (food < 0) {
+                // A pet seen to for the first time, or one from before there was hunger: it starts with a full bar.
+                this.entityData.set(FOOD_LEVEL, MAX_FOOD);
+            } else if (food > 0 && ++foodTimer >= FOOD_DECAY_TICKS) {
+                foodTimer = 0;
+                this.entityData.set(FOOD_LEVEL, food - 1);
+            }
         }
         PetExams.upkeep(this);
         upkeepTrident();
@@ -1236,23 +1249,29 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         return Math.max(0L, this.entityData.get(EAGER_UNTIL) - level().getGameTime());
     }
 
+    /** @return how full the pet is, from 0 to {@link #MAX_FOOD}; a pet not yet seen to is full */
+    public int foodLevel() {
+        int food = this.entityData.get(FOOD_LEVEL);
+        return food < 0 ? MAX_FOOD : Math.min(food, MAX_FOOD);
+    }
+
     /**
-     * Whether an owned pet has gone without a meal for a day and is hungry. A wild pet, or one not yet seen to, is
-     * never: hunger is what sends a pet to earn its keep, and a wild pet has no keep to earn.
+     * Whether an owned pet is hungry, which is to say its bar is down to {@link #HUNGRY_AT}. A wild pet, or one not yet
+     * seen to, is never: hunger is what sends a pet to earn its keep, and a wild pet has no keep to earn.
      */
     public boolean isHungry() {
-        long until = this.entityData.get(FED_UNTIL);
-        return isTame() && until != 0L && level().getGameTime() >= until;
+        int food = this.entityData.get(FOOD_LEVEL);
+        return isTame() && food >= 0 && food <= HUNGRY_AT;
     }
 
-    /** A meal eaten, whether it was bought or already in the bag or an owner's: the pet is full for a day again. */
-    public void becomeFull() {
-        this.entityData.set(FED_UNTIL, level().getGameTime() + FULL_TICKS);
-    }
-
-    /** How long the pet has left before it is hungry, in ticks; 0 when it is hungry already. */
-    public long fullTicksLeft() {
-        return Math.max(0L, this.entityData.get(FED_UNTIL) - level().getGameTime());
+    /**
+     * A meal eaten, whether it was bought or already in the bag or an owner's: the bar fills by what the food is worth,
+     * as a player's does, and no further than full.
+     *
+     * @param nutrition how many points the food restores
+     */
+    public void restoreFood(int nutrition) {
+        this.entityData.set(FOOD_LEVEL, Math.min(MAX_FOOD, foodLevel() + Math.max(0, nutrition)));
     }
 
     /** Keeps the speed bonus in step with the mood, adding or removing it exactly once. */
@@ -1359,7 +1378,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         this.entityData.define(INTENT, "");
         this.entityData.define(GIFT, ItemStack.EMPTY);
         this.entityData.define(EAGER_UNTIL, 0L);
-        this.entityData.define(FED_UNTIL, 0L);
+        this.entityData.define(FOOD_LEVEL, -1);
         this.entityData.define(LICENCES, new CompoundTag());
         this.entityData.define(PERFORMANCE, "");
         this.entityData.define(RULES, new CompoundTag());
@@ -1559,8 +1578,8 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         if (isEager()) {
             tag.putLong("EagerUntil", this.entityData.get(EAGER_UNTIL));
         }
-        if (this.entityData.get(FED_UNTIL) != 0L) {
-            tag.putLong("FedUntil", this.entityData.get(FED_UNTIL));
+        if (this.entityData.get(FOOD_LEVEL) >= 0) {
+            tag.putInt("FoodLevel", this.entityData.get(FOOD_LEVEL));
         }
         licences.save(tag);
         giftIntentions.save(tag);
@@ -1600,7 +1619,7 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
             ? ItemStack.of(tag.getCompound("Gift"))
             : ItemStack.EMPTY);
         this.entityData.set(EAGER_UNTIL, tag.getLong("EagerUntil"));
-        this.entityData.set(FED_UNTIL, tag.getLong("FedUntil"));
+        this.entityData.set(FOOD_LEVEL, tag.contains("FoodLevel", Tag.TAG_INT) ? tag.getInt("FoodLevel") : -1);
         applyEagerness();
         refreshJobFromMainhand();
         licences.load(tag);

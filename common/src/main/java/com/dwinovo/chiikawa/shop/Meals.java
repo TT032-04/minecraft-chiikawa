@@ -1,11 +1,11 @@
 package com.dwinovo.chiikawa.shop;
 
 import com.dwinovo.chiikawa.init.InitTag;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -22,6 +22,15 @@ public final class Meals {
     /** @return whether a stack is a meal for a pet */
     public static boolean isMeal(ItemStack stack) {
         return !stack.isEmpty() && stack.is(InitTag.ENTITY_TAME_FOODS);
+    }
+
+    /**
+     * @return how many points of a hunger bar the meal fills, which is what the game says the food is worth, as it is to
+     *     a player; two for a meal the game does not count as food, which a pet still enjoys
+     */
+    public static int nutrition(ItemStack stack) {
+        FoodProperties food = stack.getItem().getFoodProperties();
+        return food != null ? Math.max(1, food.getNutrition()) : 2;
     }
 
     /** @return how many meals the holder has on it */
@@ -57,29 +66,35 @@ public final class Meals {
      * @return whether the shop has a meal on the shelf that the money pays for
      */
     public static boolean affordable(ShopCatalog catalog, int money) {
-        return !cheapest(catalog, money).isEmpty();
+        return !best(catalog, money).isEmpty();
     }
 
     /**
      * @param catalog what the shop deals in
      * @param money what the pet has to spend
      * @param random where it chooses between meals that cost the same
-     * @return the cheapest meal it can pay for, a hungry pet being in no mood to choose; nothing when there is none
+     * @return the meal that fills the most of the bar for the money, of those it can pay for, a hungry pet being in no
+     *     mood to choose by taste; nothing when there is none
      */
-    public static Optional<ShopCatalog.Entry> cheapestMeal(ShopCatalog catalog, int money, RandomSource random) {
-        List<ShopCatalog.Entry> cheapest = cheapest(catalog, money);
-        return cheapest.isEmpty() ? Optional.empty() : Optional.of(cheapest.get(random.nextInt(cheapest.size())));
+    public static Optional<ShopCatalog.Entry> bestMeal(ShopCatalog catalog, int money, RandomSource random) {
+        List<ShopCatalog.Entry> best = best(catalog, money);
+        return best.isEmpty() ? Optional.empty() : Optional.of(best.get(random.nextInt(best.size())));
     }
 
-    /** @return the meals on the shelf that cost the least of those the money pays for, in the shop's order */
-    private static List<ShopCatalog.Entry> cheapest(ShopCatalog catalog, int money) {
+    /** @return the meals on the shelf that fill the most per coin of those the money pays for, in the shop's order */
+    private static List<ShopCatalog.Entry> best(ShopCatalog catalog, int money) {
         List<ShopCatalog.Entry> meals = catalog.onSale().stream()
             .filter(entry -> isMeal(new ItemStack(entry.item())) && entry.buy() <= money)
             .toList();
         if (meals.isEmpty()) {
             return List.of();
         }
-        int least = meals.stream().min(Comparator.comparingInt(ShopCatalog.Entry::buy)).orElseThrow().buy();
-        return meals.stream().filter(entry -> entry.buy() == least).toList();
+        double most = meals.stream().mapToDouble(Meals::value).max().orElseThrow();
+        return meals.stream().filter(entry -> value(entry) == most).toList();
+    }
+
+    /** @return how many points of the bar a coin of the entry's price buys */
+    private static double value(ShopCatalog.Entry entry) {
+        return (double) nutrition(new ItemStack(entry.item())) * entry.count() / Math.max(1, entry.buy());
     }
 }

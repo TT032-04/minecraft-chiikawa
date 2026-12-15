@@ -29,7 +29,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>It matters as work does, and is scored above it, so that a hungry pet eats before it sets out on the next job; a
  * meal is eaten in the tick it is begun and a trip to the shop is short, so nothing is kept waiting for long. Having
- * eaten, the pet is not hungry again for a day, which is what stops it being started twice. One that found nothing to
+ * eaten, the pet is not hungry again until its bar has run down, which is what stops it being started twice. One that found nothing to
  * eat, or could not get there, rests for half a minute so that it does not set off again at once.
  */
 public final class EatErrand implements ErrandType<EatErrand.Meal, ErrandTunings.Shop> {

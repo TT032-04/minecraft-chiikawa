@@ -33,6 +33,8 @@ public final class PetScreenLayout {
     /** The top of the banner's first row: the name, the chips and the badges. */
     public static final int ROW_Y = 7;
     public static final int HEARTS_Y = 30;
+    /** The top of the row of drumsticks under the hearts, which is as wide as they are and ends above the bubble. */
+    public static final int HUNGER_Y = HEARTS_Y + 8;
     /** The pet's picture: a box over the banner's left end and the air above it, and what a click in it is not a drop of. */
     public static final Rect MODEL = new Rect(11, -RISE, 73, RISE + 67);
     /** Where the pet stands, and how big it is: the tallest of the pets, ears and all, still fits under {@link #RISE}. */

@@ -15,9 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Buys the cheapest meal the pet's money pays for at the counter it stands by, and eats it there and then. Unlike
- * {@link Buy}, which buys what the pet fancies, this buys what a hungry pet needs: it does not weigh what it likes, nor
- * save up for something dearer. A bundle (several for the price) is eaten one at a time: the rest goes into the bag.
+ * Buys the meal that fills the most of the bar for the money, of those the pet's money pays for, at the counter it
+ * stands by, and eats it there and then. Unlike {@link Buy}, which buys what the pet fancies, this buys what a hungry pet
+ * needs: it does not weigh what it likes, nor save up for something dearer. A bundle (several for the price) is eaten one at a time: the rest goes into the bag.
  *
  * <p>Done in the tick it buys, so the money is paid and the meal eaten, or neither happened. Gives up if the shop is
  * gone, or has no meal the pet can pay for any more, which is a pet that was spent out on the way.
@@ -45,7 +45,7 @@ public final class BuyFood implements Step {
         if (shop.isEmpty()) {
             return StepStatus.gaveUp("gone");
         }
-        Optional<ShopCatalog.Entry> wanted = Meals.cheapestMeal(shop.get().catalog(), Wallet.count(pet.getBackpack()),
+        Optional<ShopCatalog.Entry> wanted = Meals.bestMeal(shop.get().catalog(), Wallet.count(pet.getBackpack()),
             pet.getRandom());
         if (wanted.isEmpty()) {
             return StepStatus.gaveUp("nothing_to_buy");

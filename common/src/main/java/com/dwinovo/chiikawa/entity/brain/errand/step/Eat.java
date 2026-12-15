@@ -44,11 +44,11 @@ public final class Eat implements Step {
     }
 
     /**
-     * The pet eats this meal, which is not in the bag any more: it is full for a day again, mends what a snack mends if
-     * it is hurt, and is seen and heard to enjoy it.
+     * The pet eats this meal, which is not in the bag any more: its bar fills by what the food is worth, it mends what a
+     * snack mends if it is hurt, and is seen and heard to enjoy it.
      */
     static void consume(Handle handle, ServerLevel level, AbstractPet pet, ItemStack meal) {
-        pet.becomeFull();
+        pet.restoreFood(Meals.nutrition(meal));
         if (pet.getHealth() < pet.getMaxHealth()) {
             pet.heal(PetInteractHandler.FEED_HEAL);
         }
