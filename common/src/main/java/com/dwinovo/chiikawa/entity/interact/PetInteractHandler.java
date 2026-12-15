@@ -12,6 +12,7 @@ import com.dwinovo.chiikawa.platform.Services;
 import com.dwinovo.chiikawa.init.InitItems;
 import com.dwinovo.chiikawa.init.InitTag;
 import com.dwinovo.chiikawa.qualification.PetExams;
+import com.dwinovo.chiikawa.shop.Meals;
 import com.dwinovo.chiikawa.shop.Wallet;
 import com.dwinovo.chiikawa.voice.PetSpeech;
 import com.dwinovo.chiikawa.voice.VoiceMoment;
@@ -170,6 +171,7 @@ public final class PetInteractHandler {
     private static InteractionResult handleFeed(Level level, AbstractPet pet, Player player, InteractionHand hand) {
         if (!level.isClientSide()) {
             Item food = player.getItemInHand(hand).getItem();
+            int nutrition = Meals.nutrition(player.getItemInHand(hand));
             if (!player.isCreative()) {
                 player.getItemInHand(hand).shrink(1);
             }
@@ -177,6 +179,7 @@ public final class PetInteractHandler {
                 pet.heal(FEED_HEAL);
                 pet.triggerReaction(PetReaction.HAPPY);
             }
+            pet.restoreFood(nutrition);
             if (PetPersonalities.of(pet.getType()).likes().stream().anyMatch(liking -> liking.item() == food)) {
                 PetMind.post(pet, new Message.Occasion(GiftOccasion.WAS_TREATED, Optional.empty()));
             }

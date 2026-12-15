@@ -58,8 +58,8 @@ public final class Fishing implements Step {
     public static final int LONGEST_SESSION = 2400;
     /** How many catches end a session, so the pet is not at the water for ever and its errand is weighed again. */
     public static final int CATCHES_PER_SESSION = 6;
-    /** How likely a bite is each time the timer runs down. */
-    public static final float CATCH_CHANCE = 0.5F;
+    /** How likely a bite is each time the timer runs down: a pet's line comes in empty more often than not. */
+    public static final float CATCH_CHANCE = 0.35F;
     /** How many ticks the line is in, after a catch or a miss, before the pet casts it out again: most of a second. */
     static final int RETRIEVE_PAUSE = 16;
     /** How long a timer is, with a rod that has no Lure: five seconds. */

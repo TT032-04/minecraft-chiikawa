@@ -157,14 +157,10 @@ final class PetHeader {
         return (surface, x, y) -> surface.drawIcon(icon, x, y, FACE);
     }
 
-    /** The row of drumsticks under the hearts, and what waits under the cursor over it: how full the pet is. */
+    /** The row of drumsticks under the hearts, which like the hearts have nothing to say under the cursor. */
     private void drawHunger(GuiSurface surface, int left, int top, AbstractPet pet) {
-        int food = pet.foodLevel();
-        int x = left + PetScreenLayout.TEXT_X;
-        int y = top + PetScreenLayout.HUNGER_Y;
-        Hunger.draw(surface, x, y, food, AbstractPet.MAX_FOOD);
-        notes.add(new Rect(x, y, Hunger.width(AbstractPet.MAX_FOOD), Hunger.SIZE),
-            List.of(Component.translatable("screen.chiikawa.pet.hunger", food, AbstractPet.MAX_FOOD).getString()));
+        Hunger.draw(surface, left + PetScreenLayout.TEXT_X, top + PetScreenLayout.HUNGER_Y, pet.foodLevel(),
+            AbstractPet.MAX_FOOD);
     }
 
     // ---- the orders --------------------------------------------------------------

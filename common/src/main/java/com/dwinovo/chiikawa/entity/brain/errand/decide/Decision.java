@@ -40,6 +40,12 @@ public final class Decision {
      * a meal makes a pet keener, not a different pet.
      */
     public static final float EAGER_BONUS = 0.15F;
+    /**
+     * Added to work, foraging and taking a slip while a pet is hungry and has nothing to eat and no way to buy a meal:
+     * it goes to earn the coin for one. Enough to put work above a shop trip or a slip it does not carry, so that it is
+     * a hungry pet's first errand, not enough to overrule a directive or a fight.
+     */
+    public static final float HUNGER_BONUS = 0.2F;
 
     /**
      * @param errand the errand to start

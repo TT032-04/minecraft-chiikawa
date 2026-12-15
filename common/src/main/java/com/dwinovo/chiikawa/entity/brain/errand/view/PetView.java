@@ -109,6 +109,14 @@ public interface PetView {
         return false;
     }
 
+    /**
+     * @return whether the pet is hungry and cannot eat: it has no meal in its bag and no shop to buy one at, so what it has
+     *     to do is earn the coin for it
+     */
+    default boolean needsToEarn() {
+        return hungry() && !carriesFood() && foodShop().isEmpty();
+    }
+
     /** @return the nearest shop, while it has a meal on the shelf that the pet's money pays for */
     default Optional<GlobalPos> foodShop() {
         return Optional.empty();
