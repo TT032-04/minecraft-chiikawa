@@ -9,7 +9,6 @@ import com.dwinovo.chiikawa.entity.brain.errand.overlay.Overlays;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSources;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSpec;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Fell;
-import com.dwinovo.chiikawa.entity.brain.errand.step.Fishing;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Meeting;
 import com.dwinovo.chiikawa.entity.brain.personality.IdleHabits;
 import com.dwinovo.chiikawa.gifting.Presents;
@@ -47,9 +46,6 @@ public final class ErrandSettingsData {
     /** Half a minute: to walk to something and do one thing to it. */
     private static final int HALF_A_MINUTE = 600;
 
-    /** A minute: how long a pet that has fished a session leaves fishing alone, so that it does not fish for ever. */
-    private static final int FISHING_BREAK = 1200;
-
     private static final RestSpec NONE = RestSpec.NONE;
 
     private ErrandSettingsData() {
@@ -62,10 +58,6 @@ public final class ErrandSettingsData {
         Rests blockWork = Rests.of(NONE, RestSpec.ticksPerSubject(200), NONE);
         // A crop reaped with the tool wears it; a weed or a mushroom picked by hand does not.
         ErrandTunings.HarvestBlock reaping = new ErrandTunings.HarvestBlock(0.8F, 3.0, 0, 1);
-        // A fisher has to be at the block it fishes from, within a block and a bit of it, and not merely near; the mover
-        // is let say for a second that it has no way before the pet gives the spot up, since a bank is the edge of a pool
-        // and the way along it is not always found the first time. Its rod wears a little for each catch.
-        ErrandTunings.HarvestBlock fishing = new ErrandTunings.HarvestBlock(0.8F, 1.5, 20, 1);
         ErrandTunings.HarvestBlock byHand = new ErrandTunings.HarvestBlock(0.8F, 3.0, 0, 0);
         ErrandTunings.Footwork footwork = new ErrandTunings.Footwork(1.0F, 1.2F, 10.0, 3.0, 2);
         ErrandTunings.Ranged bow = new ErrandTunings.Ranged(footwork, 15.0, 15, 20);
@@ -103,16 +95,10 @@ public final class ErrandSettingsData {
             // long as the logs do, so the errand has the longest chopping and the half minute to walk to the tree.
             entry(WorkData.FELL, errand(50, 0.6F, Fell.LONGEST_CHOPPING + HALF_A_MINUTE, blockWork, reaping)),
             // The farmer's strict order: harvest, then plant, then deliver.
-            // A session of fishing, and the half minute to walk to the shore.
-            // Water never runs out the way crops and trees do, so a session that is done rests the errand for a minute:
-            // the pet goes back to the rest of its day (the chest, wandering, its friends) and fishes again after, as a
-            // farmer or a lumberjack does once what it found is gone. A spot it gave up on is left alone as before.
-            entry(WorkData.FISH, errand(50, 0.6F, Fishing.LONGEST_SESSION + HALF_A_MINUTE,
-                Rests.of(RestSpec.ticks(FISHING_BREAK), RestSpec.ticksPerSubject(200), NONE), fishing)),
             entry(WorkData.PLANT, errand(50, 0.6F, HALF_A_MINUTE, blockWork, new ErrandTunings.PlantBlock(0.8F, 3.0, 0))
                 .yieldingTo(WorkData.HARVEST)),
             entry(WorkData.DELIVER, errand(50, 0.6F, 3000, blockWork, new ErrandTunings.Deliver(0.8F, 2, 3.0, 0))
-                .yieldingTo(WorkData.HARVEST, WorkData.PLANT, WorkData.FELL, WorkData.FISH)),
+                .yieldingTo(WorkData.HARVEST, WorkData.PLANT, WorkData.FELL)),
             entry(WorkData.WEED, errand(50, 0.5F, HALF_A_MINUTE, blockWork, byHand)),
             entry(WorkData.PICK_MUSHROOM, errand(50, 0.5F, HALF_A_MINUTE, blockWork, byHand)),
             entry(WorkData.MELEE, errand(80, 0.8F, A_DAY, giveUp(20), footwork).startingWith(VoiceMoment.HUNT)),

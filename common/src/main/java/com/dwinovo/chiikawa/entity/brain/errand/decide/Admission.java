@@ -8,7 +8,6 @@ import com.dwinovo.chiikawa.entity.brain.errand.Offer;
 import com.dwinovo.chiikawa.entity.brain.errand.Offers;
 import com.dwinovo.chiikawa.entity.brain.errand.Plan;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestLedger;
-import com.dwinovo.chiikawa.entity.brain.errand.rest.RestSpec;
 import com.dwinovo.chiikawa.entity.brain.errand.view.PetView;
 import com.dwinovo.chiikawa.task.PetTask;
 import java.util.List;
@@ -40,7 +39,7 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
         if (!permits.allows(type.category())) {
             return out(trace, type, priority, DecisionTrace.NOT_PERMITTED);
         }
-        if (rests.resting(type.id(), now) && !restIsNotForSlipWork(type, settings, view)) {
+        if (rests.resting(type.id(), now)) {
             return out(trace, type, priority, DecisionTrace.RESTING);
         }
         T tuning = (T) settings.tuning();
@@ -70,18 +69,6 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
             trace.excluded(type.id(), priority, reason);
         }
         return Optional.empty();
-    }
-
-    /**
-     * Whether a pet that carries a slip for this errand's work is let past a rest of the errand as a whole. A pet that has
-     * fished a session rests from fishing for a while, so that a fisher has a day beyond the water; but one that has a slip
-     * for fish still owes it, and idling about the shop with it in hand is not what the slip is for. Only a rest that
-     * follows a session is let past: a work that rests the errand as a whole for giving up, as playing music does when there
-     * is no one to hear, keeps that rest, so that a pet is not sent to try again every tick.
-     */
-    private static boolean restIsNotForSlipWork(ErrandType<?, ?> type, ErrandSettings<?> settings, PetView view) {
-        boolean carriesSlip = type.workCounter().isPresent() && view.slip().map(PetTask::counter).equals(type.workCounter());
-        return carriesSlip && settings.rests().gaveUp().per() != RestSpec.Per.ERRAND;
     }
 
     /**
