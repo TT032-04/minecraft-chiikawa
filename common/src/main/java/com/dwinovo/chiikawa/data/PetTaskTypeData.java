@@ -38,8 +38,10 @@ public final class PetTaskTypeData {
             // Farmers are the most common job, so their slips come up the most. Picking
             // mushrooms is not among them: mushrooms are only there to pick at night, so a
             // slip for them left a farmer standing about all day waiting for the dark.
+            // Weeds do not grow back quickly, so the amount is kept low enough that a slip, harder ones
+            // included, can be finished from the weeds there are (see PetTaskAmountBalanceTest).
             WEEDING, new PetTaskType(JobIds.FARMER, WorkData.WEED_PULLED, vanilla("grass"),
-                UniformInt.of(8, 16), reward(WEEDING), 2, BoardLevels.FIRST_LEVEL, Optional.empty()),
+                UniformInt.of(5, 10), reward(WEEDING), 2, BoardLevels.FIRST_LEVEL, Optional.empty()),
             // Reaping ripe crops, counted by the harvest work. It is the farmer's main slip, so it comes up
             // more often than weeding does and a farmer's board is no longer mostly weeds.
             HARVESTING, new PetTaskType(JobIds.FARMER, WorkData.CROP_HARVESTED, vanilla("wheat"),
@@ -63,7 +65,7 @@ public final class PetTaskTypeData {
             // the weeding licence or better: what the licence is for, beyond a little more
             // for every slip. Goes up on a board paid up as far as hunting.
             ADVANCED_WEEDING, new PetTaskType(JobIds.FARMER, WorkData.WEED_PULLED, vanilla("tall_grass"),
-                UniformInt.of(16, 32), reward(ADVANCED_WEEDING), 1, HUNTING_LEVEL,
+                UniformInt.of(10, 20), reward(ADVANCED_WEEDING), 1, HUNTING_LEVEL,
                 Optional.of(new LicenceRequirement(QualificationData.WEEDING, ADVANCED_WEEDING_RANK)))
         );
     }
