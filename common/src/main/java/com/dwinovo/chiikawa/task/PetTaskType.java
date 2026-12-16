@@ -62,7 +62,7 @@ public record PetTaskType(
      * @return a fresh slip of this type
      */
     public PetTask roll(ResourceLocation id, RandomSource random, TaskDifficulty difficulty) {
-        return new PetTask(id, capability, counter, icon, difficulty.scaleAmount(amount.sample(random)),
+        return new PetTask(id, capability, counter, icon, difficulty.rollAmount(amount, random),
             difficulty.rewardTable(reward), 0, difficulty);
     }
 }

@@ -3,6 +3,8 @@ package com.dwinovo.chiikawa.task;
 import com.mojang.serialization.Codec;
 import java.util.Arrays;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
 
 /**
  * How hard a slip on a labor board is, named on the slip and priced by it: the harder a
@@ -30,6 +32,12 @@ public enum TaskDifficulty {
 
     /** From this board level on, easy slips are rarer, as a board that far up has little use for them. */
     private static final int SEASONED_LEVEL = 5;
+
+    /**
+     * How far either way of its own centre a difficulty's amount may fall, as a part of that centre. Narrow enough that
+     * the amounts of one difficulty keep clear of the next one's, since the centres are a third or more apart.
+     */
+    private static final double AMOUNT_BAND = 0.12;
 
     private final String id;
     private final int minLevel;
@@ -75,6 +83,26 @@ public enum TaskDifficulty {
             case HARD -> 3;
             case EXPERT -> 2;
         };
+    }
+
+    /**
+     * Rolls what a slip asks for in this difficulty. The centre is the middle of the slip type's own range, scaled by this
+     * difficulty, and the amount falls a little either way of it: so an easy slip and a normal one are never for the same
+     * amount of work, and a harder slip always asks for more than an easier one of its type. (Scaling an amount drawn from
+     * the whole range, as {@link #scaleAmount} does, lets a high easy draw and a low normal one meet.)
+     *
+     * @param range the type's range of amounts at the default difficulty
+     * @param random the board's roll
+     * @return what the slip asks for, never less than one
+     */
+    public int rollAmount(IntProvider range, RandomSource random) {
+        double centre = (range.getMinValue() + range.getMaxValue()) / 2.0 * amountScale;
+        int low = (int) Math.ceil(centre * (1.0 - AMOUNT_BAND));
+        int high = (int) Math.floor(centre * (1.0 + AMOUNT_BAND));
+        if (high < low) {
+            return Math.max(1, (int) Math.round(centre));
+        }
+        return Math.max(1, low + random.nextInt(high - low + 1));
     }
 
     /** @return what a slip asks for in this difficulty, never less than one */
