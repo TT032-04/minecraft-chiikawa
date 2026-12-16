@@ -24,7 +24,7 @@ public final class LanguageData {
             addHandbookChapter(adder, "meet", "遇见吉伊",
                 "在平原、热带草原、沙漠、沼泽和雪原里能遇到野生宠物。拿着面包、曲奇这类食物右键它，就有机会驯服。潜行右键在跟随、坐下、自由活动之间切换，直接右键打开它的界面。吹一颗口哨糖，能一次指挥附近所有宠物。");
             addHandbookChapter(adder, "work", "去打工",
-                "放一块劳动公告板，每天日出会贴出几张工作牌。宠物按手里的工具领牌：拿锄头的除草，拿剑或弓的讨伐，小八拿着八音盒去街头演奏。报酬直接放进宠物的背包。在公告板上花绿宝石升级，每天的工作牌更多，2级起还有讨伐牌。");
+                "放一块劳动公告板，每天日出会贴出几张工作牌。宠物按手里的工具领牌：拿锄头的除草，拿剑或弓的讨伐，小八拿着八音盒去街头演奏。报酬直接放进宠物的背包。在公告板上花绿宝石升级，每天的工作牌更多。");
             addHandbookChapter(adder, "shop", "商店和礼物",
                 "放一个商店，宠物会用自己背包里的绿宝石去买喜欢的东西。拿着绿宝石右键宠物，就是给它零花钱。你对它好、或者它领到报酬时，它会想送你礼物；它拿着礼物过来时，空手右键就能收下。你也可以在商店里买卖东西。");
             addHandbookChapter(adder, "care", "照顾宠物",
@@ -278,7 +278,7 @@ public final class LanguageData {
             addHandbookChapter(adder, "meet", "ちいかわに出会う",
                 "平原、サバンナ、砂漠、湿地帯、雪原では、野生のなかまに出会えます。パンやクッキーなどの食べ物を持って右クリックすると、テイムできることがあります。スニークしながら右クリックで「ついてくる」「おすわり」「自由行動」を切り替え、右クリックでその子の画面が開きます。フエラムネを吹けば、近くのなかまみんなに一度に指示できます。");
             addHandbookChapter(adder, "work", "お仕事",
-                "労働掲示板を置くと、毎朝何枚かのお仕事カードが貼り出されます。なかまは手に持った道具でカードを選びます。クワなら草むしり、剣や弓なら討伐、オルゴールを持ったハチワレなら路上演奏です。報酬はそのまま持ち物に入ります。エメラルドで掲示板をレベルアップすると、毎日のカードが増え、レベル2からは討伐カードも出ます。");
+                "労働掲示板を置くと、毎朝何枚かのお仕事カードが貼り出されます。なかまは手に持った道具でカードを選びます。クワなら草むしり、剣や弓なら討伐、オルゴールを持ったハチワレなら路上演奏です。報酬はそのまま持ち物に入ります。エメラルドで掲示板をレベルアップすると、毎日のカードが増えます。");
             addHandbookChapter(adder, "shop", "お店とプレゼント",
                 "お店を置くと、なかまは自分の持ち物のエメラルドで好きなものを買いに行きます。エメラルドを持って右クリックすると、おこづかいをあげられます。やさしくしたり、お給料をもらったりすると、プレゼントをくれることがあります。持ってきてくれたら、素手で右クリックして受け取りましょう。お店ではあなたも売り買いできます。");
             addHandbookChapter(adder, "care", "お世話",
@@ -533,7 +533,7 @@ public final class LanguageData {
             addHandbookChapter(adder, "meet", "Conhecendo o Chiikawa",
                 "Pets selvagens vivem em planícies, savanas, desertos, pântanos e planícies nevadas. Clique com o botão direito em um pet selvagem segurando comida, como pão ou biscoito, para tentar domá-lo. Agache e clique com o botão direito para alternar entre Seguir, Sentar e Livre; clique com o botão direito para abrir a tela do pet. Sopre uma Bala de Apito para dar a mesma ordem a todos os pets por perto.");
             addHandbookChapter(adder, "work", "Ao Trabalho",
-                "Coloque um Quadro de Trabalho e ele afixa algumas fichas a cada nascer do sol. Os pets pegam fichas de acordo com a ferramenta na mão: enxada para capina, espada ou arco para caça e, com a Caixa de Música, o Hachiware faz apresentações de rua. O pagamento vai direto para a mochila do pet. Gaste esmeraldas no quadro para melhorá-lo: mais fichas por dia e fichas de caça a partir do nível 2.");
+                "Coloque um Quadro de Trabalho e ele afixa algumas fichas a cada nascer do sol. Os pets pegam fichas de acordo com a ferramenta na mão: enxada para capina, espada ou arco para caça e, com a Caixa de Música, o Hachiware faz apresentações de rua. O pagamento vai direto para a mochila do pet. Gaste esmeraldas no quadro para melhorá-lo: mais fichas por dia.");
             addHandbookChapter(adder, "shop", "A Loja e os Presentes",
                 "Coloque uma Loja e seus pets gastam em coisas de que gostam as esmeraldas que levam na mochila. Clique com o botão direito em um pet com uma esmeralda para dar uma mesada. Um carinho seu ou um pagamento recebido pode dar a um pet vontade de te dar um presente; quando vier trazê-lo, clique com o botão direito com a mão vazia para pegar. Você também pode comprar e vender na Loja.");
             addHandbookChapter(adder, "care", "Cuidando dos Pets",
@@ -794,7 +794,7 @@ public final class LanguageData {
             addHandbookChapter(adder, "meet", "치이카와를 만나기",
                 "평원, 사바나, 사막, 늪, 눈 덮인 벌판에는 야생 펫이 살아. 빵이나 쿠키 같은 음식을 들고 우클릭하면 길들일 수 있을지도 몰라. 웅크리고 우클릭하면 따라오기, 앉아, 자유 행동이 바뀌고, 그냥 우클릭하면 그 펫의 화면이 열려. 피리 사탕을 불면 근처 펫 모두에게 한꺼번에 지시할 수 있어.");
             addHandbookChapter(adder, "work", "일하러 가기",
-                "알바 게시판을 놓으면 해가 뜰 때마다 전표가 몇 장 붙어. 펫은 손에 든 도구에 맞는 전표를 받아 가. 괭이를 들면 잡초 뽑기, 검이나 활을 들면 토벌, 오르골을 든 하치와레는 길거리 연주야. 보상은 곧바로 펫의 가방에 들어가. 게시판에 에메랄드를 쓰면 레벨이 올라서 하루에 붙는 전표가 늘고, 2레벨부터는 토벌 전표도 나와.");
+                "알바 게시판을 놓으면 해가 뜰 때마다 전표가 몇 장 붙어. 펫은 손에 든 도구에 맞는 전표를 받아 가. 괭이를 들면 잡초 뽑기, 검이나 활을 들면 토벌, 오르골을 든 하치와레는 길거리 연주야. 보상은 곧바로 펫의 가방에 들어가. 게시판에 에메랄드를 쓰면 레벨이 올라서 하루에 붙는 전표가 늘어.");
             addHandbookChapter(adder, "shop", "상점과 선물",
                 "상점을 놓으면 펫이 자기 가방에 든 에메랄드로 마음에 드는 물건을 사러 가. 에메랄드를 들고 우클릭하면 용돈을 줄 수 있어. 잘해 주거나 보수를 받으면 선물을 주고 싶어 하기도 해. 선물을 들고 오면 빈손으로 우클릭해서 받아. 상점에서는 너도 사고팔 수 있어.");
             addHandbookChapter(adder, "care", "돌보기",
@@ -1050,7 +1050,7 @@ public final class LanguageData {
             addHandbookChapter(adder, "meet", "Meeting Chiikawa",
                 "Wild pets live in plains, savannas, deserts, swamps and snowy plains. Right-click one with food such as bread or a cookie and you may tame it. Sneak and right-click to switch between Follow, Sit and Free Roam; right-click to open its screen. Blow a Whistle Candy to give every pet nearby the same order.");
             addHandbookChapter(adder, "work", "Off to Work",
-                "Place a Labor Board and it puts up a few slips every sunrise. Pets take slips by the tool in their hand: a hoe for weeding, a sword or bow for hunting, and Hachiware with the Music Box for street performances. The pay goes straight into the pet's backpack. Spend emeralds on the board to upgrade it: more slips a day, and hunting slips from level 2.");
+                "Place a Labor Board and it puts up a few slips every sunrise. Pets take slips by the tool in their hand: a hoe for weeding, a sword or bow for hunting, and Hachiware with the Music Box for street performances. The pay goes straight into the pet's backpack. Spend emeralds on the board to upgrade it: more slips a day.");
             addHandbookChapter(adder, "shop", "The Shop and Presents",
                 "Place a Shop and your pets spend the emeralds in their backpacks on things they like. Right-click a pet with an emerald to give it pocket money. Treat it well or let it earn its wages and it may want to give you a present; when it comes over with one, right-click it with an empty hand to take it. You can buy and sell at the Shop too.");
             addHandbookChapter(adder, "care", "Looking After Pets",

@@ -24,8 +24,11 @@ public final class PetTaskTypeData {
     public static final ResourceLocation ADVANCED_WEEDING = id("advanced_weeding");
     public static final ResourceLocation HARVESTING = id("harvesting");
     public static final ResourceLocation LOGGING = id("logging");
-    /** The level a board reaches before it dares put hunting up. */
-    private static final int HUNTING_LEVEL = 2;
+    /**
+     * The level a board reaches before it puts up the licence-only advanced weeding slips. Every other slip, the
+     * hunting of each fighting job included, goes up from the first level, so a new board has work for every job.
+     */
+    private static final int ADVANCED_WEEDING_LEVEL = 2;
     /** The weeding licence grade, or better, a pet needs to take the bigger weeding slips. */
     private static final int ADVANCED_WEEDING_RANK = 3;
 
@@ -53,19 +56,18 @@ public final class PetTaskTypeData {
             STREET_PERFORMANCE, new PetTaskType(JobIds.MUSICIAN, WorkData.PLAY_MUSIC_SECOND, vanilla("note_block"),
                 UniformInt.of(120, 240), reward(STREET_PERFORMANCE), 1, BoardLevels.FIRST_LEVEL, Optional.empty()),
             // Hunting pays the most and asks the most: a pet that falls loses the slip.
-            // It waits for an upgrade, so paying a board up buys new work and not only
-            // more of the same.
+            // It goes up from the first level, so a board has work for every job the day it is placed.
             MELEE_HUNTING, new PetTaskType(JobIds.FENCER, PetWorkCounters.SLAY, vanilla("iron_sword"),
-                UniformInt.of(3, 6), reward(MELEE_HUNTING), 2, HUNTING_LEVEL, Optional.empty()),
+                UniformInt.of(3, 6), reward(MELEE_HUNTING), 2, BoardLevels.FIRST_LEVEL, Optional.empty()),
             RANGED_HUNTING, new PetTaskType(JobIds.ARCHER, PetWorkCounters.SLAY, vanilla("bow"),
-                UniformInt.of(3, 6), reward(RANGED_HUNTING), 2, HUNTING_LEVEL, Optional.empty()),
+                UniformInt.of(3, 6), reward(RANGED_HUNTING), 2, BoardLevels.FIRST_LEVEL, Optional.empty()),
             LANCE_HUNTING, new PetTaskType(JobIds.LANCER, PetWorkCounters.SLAY, vanilla("trident"),
-                UniformInt.of(3, 6), reward(LANCE_HUNTING), 2, HUNTING_LEVEL, Optional.empty()),
+                UniformInt.of(3, 6), reward(LANCE_HUNTING), 2, BoardLevels.FIRST_LEVEL, Optional.empty()),
             // Twice the weeds for two and a half times the pay, for a farmer with grade 3 of
             // the weeding licence or better: what the licence is for, beyond a little more
-            // for every slip. Goes up on a board paid up as far as hunting.
+            // for every slip. Goes up on a board paid up to level 2, the one slip with a level of its own.
             ADVANCED_WEEDING, new PetTaskType(JobIds.FARMER, WorkData.WEED_PULLED, vanilla("tall_grass"),
-                UniformInt.of(10, 20), reward(ADVANCED_WEEDING), 1, HUNTING_LEVEL,
+                UniformInt.of(10, 20), reward(ADVANCED_WEEDING), 1, ADVANCED_WEEDING_LEVEL,
                 Optional.of(new LicenceRequirement(QualificationData.WEEDING, ADVANCED_WEEDING_RANK)))
         );
     }

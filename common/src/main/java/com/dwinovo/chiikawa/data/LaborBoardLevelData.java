@@ -7,8 +7,9 @@ import java.util.List;
  * The generated labor board levels (gameplay doc, section 10): a board puts up three slips
  * a day when it is placed, and each level an owner buys adds one, dearer each time.
  *
- * <p>What else a level opens up is in the slips' own data: hunting goes up from level 2
- * ({@code PetTaskTypeData}), and the harder difficulties from the levels their
+ * <p>Every job's slips go up from the first level, so a new board has work, and a filter choice, for
+ * every job. What else a level opens up is in the slips' own data: the licence-only advanced weeding
+ * from level 2 ({@code PetTaskTypeData}), and the harder difficulties from the levels their
  * {@code TaskDifficulty} names, hard from 3 and expert from 5.
  */
 public final class LaborBoardLevelData {
