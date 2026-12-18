@@ -3,10 +3,11 @@ package com.dwinovo.chiikawa.client.screen;
 import com.dwinovo.chiikawa.client.ui.mc.GuiSurface;
 import com.dwinovo.chiikawa.client.ui.mc.UiButton;
 import com.dwinovo.chiikawa.menu.PetBackpackMenu;
-import com.dwinovo.chiikawa.ui.PixelArt;
 import com.dwinovo.chiikawa.ui.Rect;
 import com.dwinovo.chiikawa.ui.Ui;
 import com.dwinovo.chiikawa.ui.UiTheme;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -15,55 +16,21 @@ import net.minecraft.network.chat.Component;
 /**
  * The pet screen's two tabs, bag and equipment, as bookmarks on the panel's left edge beside the pet's hand: a small tab
  * for each, standing out past the edge, the one that is open as far out as it goes and joined to the panel, the other tucked
- * back. A bookmark is a picture and not a word, because what a word needs is the width of the longest language's and a
- * bookmark has the room of the window's margin; the words are said when the cursor is on it, and to the narrator.
+ * back. A bookmark says its name in words, set upright along the tab and reading upwards like the spine of a book, because
+ * a bookmark has only the room of the window's margin across and the longest language's word is far wider than that, but
+ * a tab is tall enough to carry it; a word that is still too long for the tab is drawn smaller to fit and never cut.
  *
  * <p>Drawn in two parts, because a bookmark is half behind the page: {@link #drawBehind} before the panel is drawn, so the
  * panel covers the end of every tab that is under it, and {@link #drawFront} after, which opens the panel's edge to the tab
- * that is open and puts the pictures on them. Where the tabs are is {@link PetScreenLayout#tab}; pressing them is the
+ * that is open and puts the words on them. Where the tabs are is {@link PetScreenLayout#tab}; pressing them is the
  * screen's, with the buttons made here.
  */
 final class PetTabs {
-    /** The pictures' size: a tab's room inside its lines, less a pixel on each side. */
-    private static final int ICON = 7;
     /** How much of a tab is under the panel, which covers it. */
     private static final int HIDDEN = 4;
 
-    /** A bag, and a chestplate, in the order of {@link PetBackpackMenu#TAB_BAG} and {@link PetBackpackMenu#TAB_EQUIPMENT}. */
-    private static final String[][] ICON_ROWS = {
-        {
-            "..XXX..",
-            ".X...X.",
-            "XXXXXXX",
-            "XpppppX",
-            "XpXXXpX",
-            "XpppppX",
-            ".XXXXX."},
-        {
-            "XX...XX",
-            "XpXXXpX",
-            "XpppppX",
-            ".XpppX.",
-            ".XpppX.",
-            ".XpppX.",
-            "..XXX.."}};
-    /** The picture of the tab that is open, in pink, and of the one that is not, in paper. */
-    private static final PixelArt[] OPEN_ART = {art(ICON_ROWS[0], 'p'), art(ICON_ROWS[1], 'p')};
-    private static final PixelArt[] SHUT_ART = {art(ICON_ROWS[0], 'w'), art(ICON_ROWS[1], 'w')};
-
-    private final HoverNotes notes;
-
-    PetTabs(HoverNotes notes) {
-        this.notes = notes;
-    }
-
-    private static PixelArt art(String[] rows, char fill) {
-        String[] drawn = new String[rows.length];
-        for (int row = 0; row < rows.length; row++) {
-            drawn[row] = rows[row].replace('p', fill);
-        }
-        return new PixelArt(drawn);
-    }
+    /** The air kept clear of a word at each end of its tab. */
+    private static final int TEXT_AIR = 3;
 
     /** @return where a tab shows on a screen whose panel is at {@code left}, {@code top}: the part of it that is pressed */
     static Rect area(int tab, int left, int top) {
@@ -95,7 +62,7 @@ final class PetTabs {
 
     /**
      * What goes on the panel and the tabs once the panel is drawn: its edge opened to the tab that is open, so that the two
-     * are one piece of paper, the pictures, and what each tab says under the cursor.
+     * are one piece of paper, and each tab's name along it.
      */
     void drawFront(GuiSurface surface, int left, int top, PetBackpackMenu menu) {
         int open = openTab(menu);
@@ -108,13 +75,27 @@ final class PetTabs {
         for (int tab = 0; tab < 2; tab++) {
             Rect shown = area(tab, left, top);
             int setback = tab == open ? 0 : PetScreenLayout.TAB_SETBACK;
-            // Inside the lines the tab has, which are two on its outer side, the picture in the middle of what is left.
+            // Inside the lines the tab has, which are two on its outer side, the name in the middle of what is left.
             int room = shown.width() - setback - 2;
-            PixelArt art = tab == open ? OPEN_ART[tab] : SHUT_ART[tab];
-            art.draw(surface, shown.x() + setback + 2 + (room - ICON) / 2,
-                shown.y() + (shown.height() - ICON) / 2);
-            notes.add(shown, List.of(names.get(tab)));
+            drawUpwards(surface, names.get(tab), shown.x() + setback + 2 + room / 2, shown.y() + shown.height() / 2,
+                shown.height() - 2 * TEXT_AIR, tab == open ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
         }
+    }
+
+    /**
+     * Draws a word standing along a tab, reading upwards, with the middle of it at {@code centerX}, {@code centerY}. A word
+     * longer than {@code length} is drawn smaller, as much as it needs, so that no language has its tab's name cut.
+     */
+    private static void drawUpwards(GuiSurface surface, String text, int centerX, int centerY, int length, int argb) {
+        int width = surface.textWidth(text);
+        float scale = width > length ? (float) length / width : 1.0F;
+        PoseStack pose = surface.graphics().pose();
+        pose.pushPose();
+        pose.translate(centerX, centerY, 0.0F);
+        pose.mulPose(Axis.ZP.rotationDegrees(-90.0F));
+        pose.scale(scale, scale, 1.0F);
+        surface.graphics().drawString(surface.font(), text, -width / 2, -surface.lineHeight() / 2, argb, false);
+        pose.popPose();
     }
 
     private static int openTab(PetBackpackMenu menu) {

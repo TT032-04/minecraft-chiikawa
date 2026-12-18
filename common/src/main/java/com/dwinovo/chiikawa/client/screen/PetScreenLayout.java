@@ -88,8 +88,11 @@ public final class PetScreenLayout {
 
     /** How far a bookmark tab stands out past the panel's left edge, which is as much as the smallest window has room for. */
     public static final int TAB_REACH = 12;
-    /** How tall a tab is, and the air between two. */
-    public static final int TAB_H = 22;
+    /**
+     * How tall a tab is, and the air between two. A tab has no more room across than the window's margin, so its name stands
+     * along it, reading upwards, and a tab is as tall as the longest of the names wants.
+     */
+    public static final int TAB_H = 32;
     public static final int TAB_GAP = 2;
     /** How much less of a tab that is not open stands out: it is tucked back, so the open one is the one that is nearer. */
     public static final int TAB_SETBACK = 2;

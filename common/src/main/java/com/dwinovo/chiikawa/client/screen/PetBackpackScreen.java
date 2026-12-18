@@ -27,7 +27,7 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
     private final PetHeader header = new PetHeader(notes);
     private final BackpackPage backpackPage = new BackpackPage(notes);
     private final PickUpRow pickUpRow = new PickUpRow(notes);
-    private final PetTabs tabs = new PetTabs(notes);
+    private final PetTabs tabs = new PetTabs();
 
     public PetBackpackScreen(PetBackpackMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -42,7 +42,7 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
         this.topPos = PetScreenLayout.top(this.height);
         header.buttons(this.leftPos, this.topPos, this.font::width, this::pet).forEach(this::addRenderableWidget);
         addRenderableWidget(pickUpRow.button(this.leftPos, this.topPos, this::pet));
-        // The two tabs, bookmarks on the panel's left edge: a button over each, which PetTabs draws.
+        // The two tabs, bookmarks on the panel's left edge with their names on them: a button over each, which PetTabs draws.
         PetTabs.buttons(this.leftPos, this.topPos, this::openTab).forEach(this::addRenderableWidget);
     }
 
