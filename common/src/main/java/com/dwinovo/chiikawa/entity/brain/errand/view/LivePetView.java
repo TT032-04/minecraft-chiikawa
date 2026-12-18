@@ -283,6 +283,23 @@ public final class LivePetView implements PetView {
     }
 
     @Override
+    public boolean wantsHeartyMeal() {
+        return pet.wantsHeartyMeal();
+    }
+
+    @Override
+    public Optional<GlobalPos> heartyShop() {
+        Level level = pet.level();
+        int spare = Wallet.count(pet.getBackpack()) - AbstractPet.HEARTY_RESERVE;
+        return pet.getBrain().getMemory(InitMemory.NEAREST_SHOP.get())
+            .filter(level::isLoaded)
+            .flatMap(pos -> level.getBlockEntity(pos, InitBlockEntities.SHOP.get()))
+            .filter(shop -> spare > 0 && Meals.affordable(shop.catalog(), spare))
+            .map(shop -> GlobalPos.of(level.dimension(), shop.getBlockPos()))
+            .filter(shop -> anchor().admits(shop, true));
+    }
+
+    @Override
     public Optional<GlobalPos> offeringBoard() {
         return offeringBoard.get();
     }

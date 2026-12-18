@@ -208,6 +208,21 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     private int foodHealthTimer;
     /** Points mended since the bar last paid for them. */
     private int healsSincePaid;
+
+    /** Below this, a pet that has just been paid and can spare the coin goes for a hearty meal, though it is not yet hungry. */
+    public static final int HEARTY_BELOW = 14;
+    /** A hearty meal is bought, one at a time, until the bar is at or above this: nine of the bar's ten icons. */
+    public static final int HEARTY_TARGET = 18;
+    /** Coins a pet keeps back when it buys a hearty meal, so that eating well never spends it down to nothing. */
+    public static final int HEARTY_RESERVE = 2;
+    /** Most meals one trip to the counter buys for a hearty meal, so that no shop is emptied in a single visit. */
+    public static final int HEARTY_MAX_BUYS = 4;
+    /** Ticks after a hearty meal before wages can arm the next: two minutes, so that it cannot be bought on the heels of another. */
+    public static final int HEARTY_COOLDOWN_TICKS = 2400;
+    /** Whether wages have been paid since the last hearty meal looked at; not saved. Spent when the meal is decided on. */
+    private boolean heartyArmed;
+    /** The game time before which no hearty meal is begun; not saved. */
+    private long heartyReadyAt;
     /**
      * What the owner's screen shows of the pet's licences, as {@link LicenceView}s worked
      * out on the server; synced only when something shown changes.
@@ -1213,6 +1228,33 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     public boolean isHungry() {
         int food = this.entityData.get(FOOD_LEVEL);
         return isTame() && food >= 0 && food <= HUNGRY_AT;
+    }
+
+    /**
+     * Notes that the pet has just earned money, which is what puts a hearty meal in its mind: it is asked once, and only
+     * if the bar is below {@link #HEARTY_BELOW} when it comes to deciding. Server-side.
+     */
+    public void armHeartyMeal() {
+        if (isTame()) {
+            heartyArmed = true;
+        }
+    }
+
+    /**
+     * Whether the pet is minded to eat well, which is not the same as being hungry: it has been paid since it last
+     * considered, its bar is below {@link #HEARTY_BELOW} but above the hungry line (a hungry pet eats as it always has),
+     * and the cooldown after its last hearty meal is over.
+     */
+    public boolean wantsHeartyMeal() {
+        int food = this.entityData.get(FOOD_LEVEL);
+        return heartyArmed && isTame() && food > HUNGRY_AT && food < HEARTY_BELOW
+            && level().getGameTime() >= heartyReadyAt;
+    }
+
+    /** The hearty meal is begun: the wages that put it in mind are spent, and the cooldown starts. */
+    public void heartyMealBegun() {
+        heartyArmed = false;
+        heartyReadyAt = level().getGameTime() + HEARTY_COOLDOWN_TICKS;
     }
 
     /**

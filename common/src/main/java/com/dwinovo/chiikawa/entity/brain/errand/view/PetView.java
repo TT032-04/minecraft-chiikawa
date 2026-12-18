@@ -110,6 +110,22 @@ public interface PetView {
     }
 
     /**
+     * @return whether the pet is minded to eat well though it is not hungry: it has just been paid, its bar is below the
+     *     hearty line and the cooldown is over
+     */
+    default boolean wantsHeartyMeal() {
+        return false;
+    }
+
+    /**
+     * @return the nearest shop, while the pet could buy a meal there and still keep its coin in reserve, and the area the
+     *     pet acts in reaches it
+     */
+    default Optional<GlobalPos> heartyShop() {
+        return Optional.empty();
+    }
+
+    /**
      * @return whether the pet is hungry and cannot eat: it has no meal in its bag and no shop to buy one at, so what it has
      *     to do is earn the coin for it
      */

@@ -12,6 +12,7 @@ import com.dwinovo.chiikawa.entity.brain.errand.Plan;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestStore;
 import com.dwinovo.chiikawa.entity.brain.errand.run.Routine;
 import com.dwinovo.chiikawa.entity.brain.errand.step.BuyFood;
+import com.dwinovo.chiikawa.entity.brain.errand.step.BuyHeartyFood;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Eat;
 import com.dwinovo.chiikawa.entity.brain.errand.step.Goal;
 import com.dwinovo.chiikawa.entity.brain.errand.step.WalkTo;
@@ -38,8 +39,14 @@ public final class EatErrand implements ErrandType<EatErrand.Meal, ErrandTunings
      * What it set out for.
      *
      * @param shop the shop to buy the meal at, or nothing for a meal that is in the bag already
+     * @param hearty whether it is a hearty meal, bought with wages by a pet that is not yet hungry, up to the pet's target
      */
-    public record Meal(Optional<GlobalPos> shop) implements Plan {
+    public record Meal(Optional<GlobalPos> shop, boolean hearty) implements Plan {
+        /** A meal for a hungry pet. */
+        public Meal(Optional<GlobalPos> shop) {
+            this(shop, false);
+        }
+
         @Override
         public Optional<GlobalPos> destination(PetView view) {
             return shop;
@@ -64,6 +71,12 @@ public final class EatErrand implements ErrandType<EatErrand.Meal, ErrandTunings
     @Override
     public Offers<Meal> offers(PetView view, ErrandTunings.Shop tuning) {
         if (!view.hungry()) {
+            // Not hungry, but paid and minded to eat well: only ever at a shop, never out of the bag.
+            if (view.wantsHeartyMeal()) {
+                return view.heartyShop()
+                    .map(shop -> Offers.of(Offer.of(new Meal(Optional.of(shop), true))))
+                    .orElseGet(() -> Offers.none(Check.fail("no_food")));
+            }
             return Offers.none(Check.fail("not_hungry"));
         }
         if (view.carriesFood()) {
@@ -76,6 +89,9 @@ public final class EatErrand implements ErrandType<EatErrand.Meal, ErrandTunings
 
     @Override
     public Check stillWanted(Meal plan, PetView view, ErrandTunings.Shop tuning) {
+        if (plan.hearty() && !view.hungry()) {
+            return view.wantsHeartyMeal() && view.heartyShop().isPresent() ? Check.OK : Check.fail("not_hungry");
+        }
         if (!view.hungry()) {
             return Check.fail("not_hungry");
         }
@@ -93,7 +109,7 @@ public final class EatErrand implements ErrandType<EatErrand.Meal, ErrandTunings
         return Routine.of(
             Routine.step(() -> new WalkTo(new Goal.Place(shop.pos()), tuning.speed(), tuning.arriveDistance(),
                 tuning.buyDistance(), settings.maxTicks(), settings.maxTicks())),
-            Routine.step(() -> new BuyFood(shop.pos())));
+            Routine.step(() -> plan.hearty() ? new BuyHeartyFood(shop.pos()) : new BuyFood(shop.pos())));
     }
 
     @Override
