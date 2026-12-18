@@ -28,6 +28,9 @@ import net.minecraft.resources.ResourceLocation;
  * loop a loop: a pet that has just been paid goes and spends a little before starting the next
  * job, and one with nothing in its pocket goes back to work without ever setting off.
  *
+ * <p>A pet that is hungry does not shop, and one already on its way gives it up when it grows hungry: it eats first,
+ * and shops again once its bar is above the hungry line.
+ *
  * <p>The shop is where it goes, so it starts only on a shop within the anchor's reach and keeps
  * going while the shop stays within the leash: an owner who told a pet to keep to the garden does
  * not find it in town. It goes on while the shop is still one worth the trip, and what it buys is
@@ -68,6 +71,10 @@ public final class ShopErrand implements ErrandType<ShopErrand.Trip, ErrandTunin
 
     @Override
     public Offers<Trip> offers(PetView view, ErrandTunings.Shop tuning) {
+        // A hungry pet spends nothing on what it fancies: its money is for a meal, and eating comes first.
+        if (view.hungry()) {
+            return Offers.none(Check.fail("higher_priority"));
+        }
         return view.shopWorthVisiting()
             .map(shop -> Offers.of(Offer.of(new Trip(shop))))
             .orElseGet(() -> Offers.none(Check.fail("nothing_to_buy")));
@@ -75,6 +82,9 @@ public final class ShopErrand implements ErrandType<ShopErrand.Trip, ErrandTunin
 
     @Override
     public Check stillWanted(Trip plan, PetView view, ErrandTunings.Shop tuning) {
+        if (view.hungry()) {
+            return Check.fail("higher_priority");
+        }
         return view.shopWorthVisiting().isPresent() ? Check.OK : Check.fail("nothing_to_buy");
     }
 

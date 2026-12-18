@@ -49,7 +49,6 @@ public final class SlipWages {
                 pet.spawnAtLocation(remainder);
             }
         }
-        pet.armHeartyMeal();
         PetMind.post(pet, new Message.Occasion(GiftOccasion.GOT_PAID, Optional.empty()));
     }
 

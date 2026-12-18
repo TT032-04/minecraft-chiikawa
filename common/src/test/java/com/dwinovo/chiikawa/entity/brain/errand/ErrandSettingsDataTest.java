@@ -43,7 +43,7 @@ class ErrandSettingsDataTest {
         Map.entry(ErrandIds.SHOP, 50),
         Map.entry(WorkData.HARVEST, 50),
         Map.entry(WorkData.FELL, 50),
-        Map.entry(ErrandIds.EAT, 50),
+        Map.entry(ErrandIds.EAT, 60),
         Map.entry(WorkData.PLANT, 50),
         Map.entry(WorkData.DELIVER, 50),
         Map.entry(WorkData.WEED, 50),

@@ -120,11 +120,11 @@ public final class ErrandSettingsData {
             // A pet that gave up on the board, or was taken off the walk to it, leaves it alone for half a minute.
             entry(ErrandIds.TAKE_TASK, errand(50, 0.7F, 1200,
                 Rests.of(NONE, RestSpec.ticks(600), RestSpec.ticks(600)), new ErrandTunings.TakeTask(0.7F, 2, 3.0))),
-            // A hungry pet eats before it sets out on the next job, or goes to buy a meal and eats it there: it is scored
-            // above the slip. A meal does not always lift the bar out of the hungry line, so a pet that is still hungry
-            // after one waits ten seconds before the next, rather than eating or buying one on the heels of another; one
-            // that gave up rests half a minute.
-            entry(ErrandIds.EAT, errand(50, 0.8F, 1200,
+            // A hungry pet eats before anything else it does by choice: it is ranked above work and shopping, which are at 50, so
+            // that it is taken off a job or a walk to the shop to eat, and is not kept waiting by an errand of its own priority.
+            // It eats what is in the bag, or goes to buy meals and eats them there, until the bar is at the target. A pet that is
+            // still hungry for want of meals waits ten seconds before it looks again; one that gave up rests half a minute.
+            entry(ErrandIds.EAT, errand(60, 0.8F, 1200,
                 Rests.of(RestSpec.ticks(200), RestSpec.ticks(600), NONE), new ErrandTunings.Shop(0.7F, 2, 3.0))),
             entry(ErrandIds.SHOP, errand(50, 0.65F, 1200,
                 Rests.of(RestSpec.ticks(600), RestSpec.ticks(600), NONE), new ErrandTunings.Shop(0.7F, 2, 3.0))),
