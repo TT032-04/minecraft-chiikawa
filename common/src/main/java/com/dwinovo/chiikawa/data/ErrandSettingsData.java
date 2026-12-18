@@ -121,9 +121,11 @@ public final class ErrandSettingsData {
             entry(ErrandIds.TAKE_TASK, errand(50, 0.7F, 1200,
                 Rests.of(NONE, RestSpec.ticks(600), RestSpec.ticks(600)), new ErrandTunings.TakeTask(0.7F, 2, 3.0))),
             // A hungry pet eats before it sets out on the next job, or goes to buy a meal and eats it there: it is scored
-            // above the slip. Eating is what ends it, as the pet is then full for a day, so nothing rests it but giving up.
+            // above the slip. A meal does not always lift the bar out of the hungry line, so a pet that is still hungry
+            // after one waits ten seconds before the next, rather than eating or buying one on the heels of another; one
+            // that gave up rests half a minute.
             entry(ErrandIds.EAT, errand(50, 0.8F, 1200,
-                Rests.of(NONE, RestSpec.ticks(600), NONE), new ErrandTunings.Shop(0.7F, 2, 3.0))),
+                Rests.of(RestSpec.ticks(200), RestSpec.ticks(600), NONE), new ErrandTunings.Shop(0.7F, 2, 3.0))),
             entry(ErrandIds.SHOP, errand(50, 0.65F, 1200,
                 Rests.of(RestSpec.ticks(600), RestSpec.ticks(600), NONE), new ErrandTunings.Shop(0.7F, 2, 3.0))),
             // The pet takes the present out of its bag once something has put one in its mind, and is then carrying it. It

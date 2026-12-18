@@ -10,7 +10,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * What a hungry pet eats and what it would buy to eat: the one place that says what counts as a meal, which is
- * whatever the {@code chiikawa:tame_foods} item tag names, the same things an owner may feed a pet by hand.
+ * whatever the {@code chiikawa:entity_tame_foods} item tag names that the game can also eat: an item with no food of
+ * its own, such as a cake, which is set down and not eaten, is no meal however it came to be in the tag. What a pet
+ * buys, carries and eats is decided here and only here, so it never pays for what it cannot then eat.
  *
  * <p>Pure apart from {@link #eatOne}, which takes a meal out of a bag: asking what a pet could eat, or buy to eat,
  * changes nothing, so that it can be asked while a pet is only deciding.
@@ -19,9 +21,9 @@ public final class Meals {
     private Meals() {
     }
 
-    /** @return whether a stack is a meal for a pet */
+    /** @return whether a stack is a meal for a pet: in the tame foods tag, and food the game lets one eat */
     public static boolean isMeal(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(InitTag.ENTITY_TAME_FOODS);
+        return !stack.isEmpty() && stack.is(InitTag.ENTITY_TAME_FOODS) && stack.getItem().isEdible();
     }
 
     /**
@@ -77,20 +79,40 @@ public final class Meals {
      *     mood to choose by taste; nothing when there is none
      */
     public static Optional<ShopCatalog.Entry> bestMeal(ShopCatalog catalog, int money, RandomSource random) {
-        List<ShopCatalog.Entry> best = best(catalog, money);
+        return bestMeal(catalog, money, 0, random);
+    }
+
+    /**
+     * @param catalog what the shop deals in
+     * @param money what the pet has to spend
+     * @param needed how many points of the bar one meal has to fill to end the hunger, or 0 for no such need: a meal that
+     *     does is bought over one that would leave the pet hungry and sending it for the next, when the money pays for one
+     * @param random where it chooses between meals that are as good
+     * @return the best meal it can pay for by that, or nothing when there is none
+     */
+    public static Optional<ShopCatalog.Entry> bestMeal(ShopCatalog catalog, int money, int needed, RandomSource random) {
+        List<ShopCatalog.Entry> best = best(catalog, money, needed);
         return best.isEmpty() ? Optional.empty() : Optional.of(best.get(random.nextInt(best.size())));
     }
 
     /** @return the meals on the shelf that fill the most per coin of those the money pays for, in the shop's order */
     private static List<ShopCatalog.Entry> best(ShopCatalog catalog, int money) {
+        return best(catalog, money, 0);
+    }
+
+    private static List<ShopCatalog.Entry> best(ShopCatalog catalog, int money, int needed) {
         List<ShopCatalog.Entry> meals = catalog.onSale().stream()
             .filter(entry -> isMeal(new ItemStack(entry.item())) && entry.buy() <= money)
             .toList();
         if (meals.isEmpty()) {
             return List.of();
         }
-        double most = meals.stream().mapToDouble(Meals::value).max().orElseThrow();
-        return meals.stream().filter(entry -> value(entry) == most).toList();
+        List<ShopCatalog.Entry> filling = needed > 0
+            ? meals.stream().filter(entry -> nutrition(new ItemStack(entry.item())) >= needed).toList()
+            : List.of();
+        List<ShopCatalog.Entry> pool = filling.isEmpty() ? meals : filling;
+        double most = pool.stream().mapToDouble(Meals::value).max().orElseThrow();
+        return pool.stream().filter(entry -> value(entry) == most).toList();
     }
 
     /** @return how many points of the bar a coin of the entry's price buys */

@@ -276,7 +276,10 @@ public final class LivePetView implements PetView {
             .filter(level::isLoaded)
             .flatMap(pos -> level.getBlockEntity(pos, InitBlockEntities.SHOP.get()))
             .filter(shop -> Meals.affordable(shop.catalog(), Wallet.count(pet.getBackpack())))
-            .map(shop -> GlobalPos.of(level.dimension(), shop.getBlockPos()));
+            .map(shop -> GlobalPos.of(level.dimension(), shop.getBlockPos()))
+            // The same reach the errand is admitted by, so that a shop the pet may not go to is no shop to it: it is
+            // then neither eaten at nor a reason to hold back from earning.
+            .filter(shop -> anchor().admits(shop, true));
     }
 
     @Override

@@ -23,14 +23,15 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * What a hungry pet does about it: eats a meal out of its bag if it has one, and otherwise walks to a shop that has a meal
- * on the shelf the pet's money pays for, buys the cheapest and eats it there. A pet with neither a meal nor money, or
- * with no shop to go to, does nothing about it, and nothing happens to it for being hungry: the hunger only makes it keener to
- * earn.
+ * on the shelf the pet's money pays for and its area reaches, buys the meal that fills the most for the money, one that ends
+ * the hunger first, and eats it there. A pet with neither a meal nor money, or with no shop to go to, does nothing about it,
+ * and nothing happens to it for being hungry: the hunger only makes it keener to earn.
  *
  * <p>It matters as work does, and is scored above it, so that a hungry pet eats before it sets out on the next job; a
  * meal is eaten in the tick it is begun and a trip to the shop is short, so nothing is kept waiting for long. Having
- * eaten, the pet is not hungry again until its bar has run down, which is what stops it being started twice. One that found nothing to
- * eat, or could not get there, rests for half a minute so that it does not set off again at once.
+ * eaten, the pet is not hungry again until its bar has run down, unless the meal was too small to lift it out of the hungry
+ * line, and then it rests ten seconds before the next, so that one is not eaten on the heels of another. One that found
+ * nothing to eat, or could not get there, rests for half a minute so that it does not set off again at once.
  */
 public final class EatErrand implements ErrandType<EatErrand.Meal, ErrandTunings.Shop> {
     /**

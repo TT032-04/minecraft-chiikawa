@@ -99,7 +99,7 @@ public interface PetView {
     /** @return whether the pet is still in the mood after a proper meal */
     boolean eager();
 
-    /** @return whether the pet is hungry: an owned pet that has gone a day without a meal */
+    /** @return whether the pet is hungry: an owned pet whose hunger bar is down to the hungry line */
     default boolean hungry() {
         return false;
     }
@@ -117,7 +117,10 @@ public interface PetView {
         return hungry() && !carriesFood() && foodShop().isEmpty();
     }
 
-    /** @return the nearest shop, while it has a meal on the shelf that the pet's money pays for */
+    /**
+     * @return the nearest shop, while it has a meal on the shelf that the pet's money pays for and the area the pet acts in
+     *     reaches it
+     */
     default Optional<GlobalPos> foodShop() {
         return Optional.empty();
     }
