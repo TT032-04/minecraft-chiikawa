@@ -198,8 +198,8 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     public static final int FOOD_DECAY_TICKS = 1200;
     /** Ticks since the pet last used up a point; not saved, since a minute is no great loss. */
     private int foodTimer;
-    /** At or above this the bar is full enough for the pet to mend, as a player's must be for it to. */
-    public static final int HEAL_FOOD_MIN = 14;
+    /** At or above this the bar has enough in it for the pet to mend: eight points, which is four of the bar's ten icons. */
+    public static final int HEAL_FOOD_MIN = 8;
     /** How many ticks between the pet mending a point of health: four seconds. */
     public static final int FOOD_HEALTH_TICKS = 80;
     /** How many points of health mended use up a point of the bar. */
