@@ -38,12 +38,14 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
     @Override
     protected void init() {
         super.init();
-        this.leftPos = PetScreenLayout.left(this.width);
+        // The tabs first, since how far they stand out is what the panel leaves room for on its left.
+        int reach = tabs.place(BackpackPage.tabNames(), this.font::width, this.width);
+        this.leftPos = PetScreenLayout.left(this.width, reach);
         this.topPos = PetScreenLayout.top(this.height);
         header.buttons(this.leftPos, this.topPos, this.font::width, this::pet).forEach(this::addRenderableWidget);
         addRenderableWidget(pickUpRow.button(this.leftPos, this.topPos, this::pet));
         // The two tabs, bookmarks on the panel's left edge with their names on them: a button over each, which PetTabs draws.
-        PetTabs.buttons(this.leftPos, this.topPos, this::openTab).forEach(this::addRenderableWidget);
+        tabs.buttons(this.leftPos, this.topPos, this::openTab).forEach(this::addRenderableWidget);
     }
 
     /**

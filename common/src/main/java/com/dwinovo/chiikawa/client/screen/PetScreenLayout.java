@@ -143,6 +143,54 @@ public final class PetScreenLayout {
             new Rect(-TAB_REACH, top + bagHeight + TAB_GAP, TAB_REACH, equipmentHeight)};
     }
 
+    // ---- the two tabs, with their names across them -------------------------------
+
+    /** How tall a tab is that has its name across it, and the air kept at each side of the name inside it. */
+    public static final int TAB_ROW_H = 18;
+    public static final int TAB_PAD_X = 4;
+    /** The width of the pink line on the inner side of the tab that is open. */
+    public static final int TAB_MARK = 1;
+
+    /**
+     * @param textWidth how wide a tab's name is
+     * @return how wide a tab is that has the name across it: the name and the air at both sides of it, the pink line, the two
+     *     lines on the tab's outer side, and the setback of a tab that is not open, so the name is whole in either
+     */
+    public static int tabWidth(int textWidth) {
+        return textWidth + 2 * TAB_PAD_X + TAB_MARK + 2 + TAB_SETBACK;
+    }
+
+    /** @return how far the wider of the two tabs stands out past the panel's left edge, when each has its name across it */
+    public static int acrossReach(int bagTextWidth, int equipmentTextWidth) {
+        return Math.max(tabWidth(bagTextWidth), tabWidth(equipmentTextWidth));
+    }
+
+    /**
+     * @return whether a window this wide has room for the panel and, on its left, tabs with their names across them, with the
+     *     margin kept at both sides: a window as small as the game picks a scale for has room for a tab 12 wide and no more
+     */
+    public static boolean fitsAcross(int windowWidth, int bagTextWidth, int equipmentTextWidth) {
+        return acrossReach(bagTextWidth, equipmentTextWidth) <= windowWidth - PANEL_W - 2 * PanelFit.MARGIN;
+    }
+
+    /**
+     * Where the two tabs show when each is as wide as its own name wants, one over the other and each ending at the panel's
+     * left edge, centred as a pair on the pet's hand. They are outside the panel, so no slot is under them.
+     *
+     * @return the bag tab's place and the equipment tab's, in the order of {@link PetBackpackMenu#TAB_BAG} and
+     *     {@link PetBackpackMenu#TAB_EQUIPMENT}; the part of each that is pressed
+     */
+    public static Rect[] tabsAcross(int bagTextWidth, int equipmentTextWidth) {
+        int bagWidth = tabWidth(bagTextWidth);
+        int equipmentWidth = tabWidth(equipmentTextWidth);
+        int total = 2 * TAB_ROW_H + TAB_GAP;
+        int handMiddle = PetBackpackMenu.MAINHAND_Y - 1 + UiStyle.SLOT / 2;
+        int top = Math.min(Math.max(handMiddle - total / 2, BANNER_H), PANEL_H - total);
+        return new Rect[] {
+            new Rect(-bagWidth, top, bagWidth, TAB_ROW_H),
+            new Rect(-equipmentWidth, top + TAB_ROW_H + TAB_GAP, equipmentWidth, TAB_ROW_H)};
+    }
+
     public static final int CARD_DIVIDER_Y = 133;
 
     // ---- the auto-pickup row ------------------------------------------------------
@@ -162,6 +210,14 @@ public final class PetScreenLayout {
     /** @return the x of the panel's left edge in a window this wide: the panel and the tabs on its left, in the middle of it */
     public static int left(int windowWidth) {
         return (windowWidth - PANEL_W - TAB_REACH) / 2 + TAB_REACH;
+    }
+
+    /**
+     * @param reach how far the tabs stand out past the panel's left edge
+     * @return the x of the panel's left edge in a window this wide: the panel and its tabs, in the middle of it
+     */
+    public static int left(int windowWidth, int reach) {
+        return (windowWidth - PANEL_W - reach) / 2 + reach;
     }
 
     /** @return the y of the panel's top edge in a window this high: the panel and the pet over it, in the middle of it */
