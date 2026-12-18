@@ -89,10 +89,15 @@ public final class PetScreenLayout {
     /** How far a bookmark tab stands out past the panel's left edge, which is as much as the smallest window has room for. */
     public static final int TAB_REACH = 12;
     /**
-     * How tall a tab is, and the air between two. A tab has no more room across than the window's margin, so its name stands
-     * along it, reading upwards, and a tab is as tall as the longest of the names wants.
+     * What a tab takes up down its length for each letter of its name, and the air kept at each end of it. A tab has no
+     * more room across than the window's margin, which is less than the width of two letters, so its name is set upright
+     * one letter under the other, and a tab is as tall as its own name wants.
      */
-    public static final int TAB_H = 32;
+    public static final int TAB_PITCH = 8;
+    public static final int TAB_PAD = 4;
+    /** How tall a tab is that has the three letters of a usual name, which is as tall as {@link #tab(int)} makes both. */
+    public static final int TAB_H = tabHeight(3);
+    /** The air between two tabs. */
     public static final int TAB_GAP = 2;
     /** How much less of a tab that is not open stands out: it is tucked back, so the open one is the one that is nearer. */
     public static final int TAB_SETBACK = 2;
@@ -108,6 +113,34 @@ public final class PetScreenLayout {
      */
     public static Rect tab(int tab) {
         return new Rect(-TAB_REACH, TAB_TOP + tab * (TAB_H + TAB_GAP), TAB_REACH, TAB_H);
+    }
+
+    /**
+     * @param letters how many letters a tab's name has
+     * @return how tall a tab is that has a name of that many: a row for each, and the air at both ends
+     */
+    public static int tabHeight(int letters) {
+        return Math.max(1, letters) * TAB_PITCH + 2 * TAB_PAD;
+    }
+
+    /**
+     * Where the two tabs show when each is as tall as its own name wants. They stand one over the other, centred as a pair
+     * on the pet's hand, and kept under the banner and above the panel's bottom edge when the names are long.
+     *
+     * @param bagLetters how many letters the bag tab's name has
+     * @param equipmentLetters how many letters the equipment tab's name has
+     * @return the bag tab's place and the equipment tab's, in the order of {@link PetBackpackMenu#TAB_BAG} and
+     *     {@link PetBackpackMenu#TAB_EQUIPMENT}; the part of each that is pressed, outside the panel's left edge
+     */
+    public static Rect[] tabs(int bagLetters, int equipmentLetters) {
+        int bagHeight = tabHeight(bagLetters);
+        int equipmentHeight = tabHeight(equipmentLetters);
+        int total = bagHeight + TAB_GAP + equipmentHeight;
+        int handMiddle = PetBackpackMenu.MAINHAND_Y - 1 + UiStyle.SLOT / 2;
+        int top = Math.min(Math.max(handMiddle - total / 2, BANNER_H), PANEL_H - total);
+        return new Rect[] {
+            new Rect(-TAB_REACH, top, TAB_REACH, bagHeight),
+            new Rect(-TAB_REACH, top + bagHeight + TAB_GAP, TAB_REACH, equipmentHeight)};
     }
 
     public static final int CARD_DIVIDER_Y = 133;
