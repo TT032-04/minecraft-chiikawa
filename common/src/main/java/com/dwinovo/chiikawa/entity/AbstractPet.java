@@ -200,11 +200,11 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     private int foodTimer;
     /** At or above this the bar is full enough for the pet to mend, as a player's must be for it to. */
     public static final int HEAL_FOOD_MIN = 14;
-    /** How many ticks between the pet mending a point of health, or, with an empty bar, losing one: four seconds. */
+    /** How many ticks between the pet mending a point of health: four seconds. */
     public static final int FOOD_HEALTH_TICKS = 80;
     /** How many points of health mended use up a point of the bar. */
     public static final int HEALS_PER_POINT = 2;
-    /** Ticks towards the next point mended, or the next lost to hunger; neither is saved. */
+    /** Ticks towards the next point mended; not saved. */
     private int foodHealthTimer;
     /** Points mended since the bar last paid for them. */
     private int healsSincePaid;
@@ -1171,10 +1171,9 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
     }
 
     /**
-     * What the bar does to the pet's health, as a player's does to theirs: a pet that is full enough mends a point every
-     * four seconds and pays for it out of the bar, and one with nothing left in it loses a point every four seconds.
-     * Unlike a player, a pet that is starving is left on a half heart (one point) and no lower, so that a pet whose
-     * owner has been away and who cannot buy a meal is weak, never dead of it.
+     * What the bar does to the pet's health: a pet that is full enough mends a point every four seconds and pays for
+     * it out of the bar. Unlike a player, a pet with nothing left in the bar takes no damage from it; it simply does not
+     * mend until it has eaten.
      */
     private void upkeepFoodHealth() {
         int food = this.entityData.get(FOOD_LEVEL);
@@ -1182,11 +1181,9 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
             return;
         }
         if (food == 0) {
+            // An empty bar neither mends nor harms the pet: there is no starvation damage.
             healsSincePaid = 0;
-            if (getHealth() > 1.0F && ++foodHealthTimer >= FOOD_HEALTH_TICKS) {
-                foodHealthTimer = 0;
-                setHealth(Math.max(1.0F, getHealth() - 1.0F));
-            }
+            foodHealthTimer = 0;
             return;
         }
         if (food >= HEAL_FOOD_MIN && getHealth() < getMaxHealth()) {
