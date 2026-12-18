@@ -30,16 +30,19 @@ final class BackpackPage {
         this.notes = notes;
     }
 
-    /** The two tabs' names, in the order of {@link PetBackpackMenu#TAB_BAG} and {@link PetBackpackMenu#TAB_EQUIPMENT}. */
+    /** The tabs' names, in the order of {@link PetBackpackMenu#TAB_BAG}, {@link PetBackpackMenu#TAB_EQUIPMENT} and {@link PetBackpackMenu#TAB_TRAITS}. */
     static List<String> tabNames() {
         return List.of(Component.translatable("screen.chiikawa.pet.tab.bag").getString(),
-            Component.translatable("screen.chiikawa.pet.tab.equipment").getString());
+            Component.translatable("screen.chiikawa.pet.tab.equipment").getString(),
+            Component.translatable("screen.chiikawa.pet.tab.traits").getString());
     }
 
     void draw(GuiSurface surface, int left, int top, PetBackpackMenu menu, int mouseX, int mouseY) {
         Rect card = PetScreenLayout.PET_CARD.offset(left, top);
         Ui.sticker(surface, card.x(), card.y(), card.width(), card.height(), Ui.CARD_RADIUS, UiTheme.ACCENT_PALE);
-        if (menu.onEquipmentTab()) {
+        if (menu.onTraitsTab()) {
+            drawTraits(surface, card);
+        } else if (menu.onEquipmentTab()) {
             Ui.textClipped(surface, Component.translatable("screen.chiikawa.pet.armor_title").getString(),
                 card.x() + 8, card.y() + 6, card.width() - 16, UiTheme.TEXT);
         } else {
@@ -62,7 +65,7 @@ final class BackpackPage {
                     ARMOR_ART[worn].drawCentered(surface, well.x(), well.y(), UiStyle.SLOT);
                     notes.add(well, List.of(Component.translatable(ARMOR_HINT[worn]).getString()));
                 }
-            } else if (menu.isBagContent(slot) && !menu.onEquipmentTab()) {
+            } else if (menu.isBagContent(slot) && menu.onBagTab()) {
                 DashedWell.draw(surface, well.x(), well.y(), well.width(), well.height());
                 empty = empty == null ? well : union(empty, well);
             }
@@ -70,6 +73,20 @@ final class BackpackPage {
         if (empty != null) {
             notes.add(empty, List.of(Component.translatable("screen.chiikawa.pet.bag_hint").getString()));
         }
+    }
+
+    /**
+     * The traits tab: its title, and under it the place the pet's traits will be listed, drawn as a dashed well with a line
+     * saying there are none yet, since nothing gives a pet a trait so far.
+     */
+    private void drawTraits(GuiSurface surface, Rect card) {
+        Ui.textClipped(surface, Component.translatable("screen.chiikawa.pet.traits_title").getString(),
+            card.x() + 8, card.y() + 6, card.width() - 16, UiTheme.TEXT);
+        Rect well = new Rect(card.x() + 8, card.y() + 22, card.width() - 16, card.height() - 30);
+        DashedWell.draw(surface, well.x(), well.y(), well.width(), well.height());
+        String none = Component.translatable("screen.chiikawa.pet.traits_empty").getString();
+        Ui.textClipped(surface, none, well.x() + 6, UiStyle.centerIn(well.y(), well.height(), surface.lineHeight()),
+            well.width() - 12, UiTheme.TEXT);
     }
 
     private static Rect union(Rect first, Rect second) {

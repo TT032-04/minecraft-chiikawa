@@ -109,6 +109,7 @@ public final class LanguageData {
             addHungerTranslations(adder, "吃东西", "还不饿", "没有可以吃的东西");
             addArmorTranslations(adder, "头盔：像帽子一样戴在头顶", "胸甲：穿在身上", "靴子：穿在脚上");
             addTabTranslations(adder, "背包", "装备", "护甲");
+            addTraitsTabTranslations(adder, "特性", "特性", "还没有特性");
             addRakkoSwordTooltip(adder, "当 Rakko 装备时：攻击伤害 11，攻击速度 1.6");
             addBoardScreenTranslations(adder, "劳动公告板", "%s张", "今天没有工作牌",
                     "限%s", "待领", "已领", "%s已领",
@@ -364,6 +365,7 @@ public final class LanguageData {
             addHungerTranslations(adder, "ごはんを食べる", "まだおなかがすいていない", "食べるものがない");
             addArmorTranslations(adder, "ヘルメット：帽子のように頭の上にのります", "チェストプレート：体に着けた姿で見えます", "ブーツ：足に履いた姿で見えます");
             addTabTranslations(adder, "かばん", "装備", "防具");
+            addTraitsTabTranslations(adder, "特性", "特性", "まだ特性がありません");
             addRakkoSwordTooltip(adder, "ラッコが装備すると：攻撃ダメージ 11、攻撃速度 1.6");
             addBoardScreenTranslations(adder, "労働掲示板", "%s枚", "今日はお仕事カードがありません",
                     "%s限定", "募集中", "受注済み", "%sが受けた",
@@ -624,6 +626,7 @@ public final class LanguageData {
             addHungerTranslations(adder, "Comendo", "Ainda sem fome", "Nada para comer");
             addArmorTranslations(adder, "Capacete: fica sobre a cabeça como um chapéu", "Peitoral: aparece vestido no corpo", "Botas: aparecem calçadas nos pés");
             addTabTranslations(adder, "Bolsa", "Kit", "Armadura");
+            addTraitsTabTranslations(adder, "Traços", "Traços", "Ainda sem traços");
             addRakkoSwordTooltip(adder, "Quando Rakko o empunha: 11 de dano de ataque e 1,6 de velocidade de ataque");
             addBoardScreenTranslations(adder, "Quadro de Trabalho", "%s no quadro", "Nenhuma ficha hoje",
                     "Só %s", "Aberta", "Pega", "Pega por %s",
@@ -881,6 +884,7 @@ public final class LanguageData {
             addHungerTranslations(adder, "밥 먹기", "아직 배고프지 않아", "먹을 게 없어");
             addArmorTranslations(adder, "투구: 모자처럼 머리 위에 얹혀 보여요", "갑옷: 몸에 입은 모습으로 보여요", "신발: 발에 신은 모습으로 보여요");
             addTabTranslations(adder, "가방", "장비", "방어구");
+            addTraitsTabTranslations(adder, "특성", "특성", "아직 특성이 없어요");
             addRakkoSwordTooltip(adder, "랏코가 장착하면: 공격피해 11, 공격속도 1.6");
             addBoardScreenTranslations(adder, "알바 게시판", "%s장", "오늘은 전표가 없어",
                     "%s만", "모집", "수락", "%s(이)가 받음",
@@ -1141,6 +1145,7 @@ public final class LanguageData {
             addHungerTranslations(adder, "Eating", "Not hungry yet", "Nothing to eat");
             addArmorTranslations(adder, "Helmet: sits on its head like a hat", "Chestplate: shows worn on its body", "Boots: show worn on its feet");
             addTabTranslations(adder, "Bag", "Gear", "Armor");
+            addTraitsTabTranslations(adder, "Traits", "Traits", "No traits yet");
             addRakkoSwordTooltip(adder, "When Rakko wields it: 11 attack damage, 1.6 attack speed");
             addBoardScreenTranslations(adder, "Labor Board", "%s up", "No slips up today",
                     "%s only", "Open", "Taken", "Taken by %s",
@@ -1829,6 +1834,13 @@ public final class LanguageData {
         adder.add("screen.chiikawa.pet.tab.bag", bag);
         adder.add("screen.chiikawa.pet.tab.equipment", equipment);
         adder.add("screen.chiikawa.pet.armor_title", armorTitle);
+    }
+
+    /** The traits tab's name on the pet screen, the title over what it holds, and the line that says it holds nothing yet. */
+    private static void addTraitsTabTranslations(Adder adder, String tab, String title, String empty) {
+        adder.add("screen.chiikawa.pet.tab.traits", tab);
+        adder.add("screen.chiikawa.pet.traits_title", title);
+        adder.add("screen.chiikawa.pet.traits_empty", empty);
     }
 
     /** What Rakko's sword says in a tooltip of what it does for Rakko. */

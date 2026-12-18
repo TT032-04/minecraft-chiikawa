@@ -36,7 +36,7 @@ final class PetTabs {
     private static final int SHUT_TEXT = 0xFF7A5F48;
 
     /** Where each tab shows, from the panel's top left corner, and whether the names are across the tabs. */
-    private Rect[] places = PetScreenLayout.tabs(3, 3);
+    private Rect[] places = PetScreenLayout.tabs(3, 3, 3);
     private boolean across;
 
     /**
@@ -47,16 +47,13 @@ final class PetTabs {
      *     leaves room for
      */
     int place(List<String> names, ToIntFunction<String> textWidth, int windowWidth) {
-        String bag = names.get(PetBackpackMenu.TAB_BAG);
-        String equipment = names.get(PetBackpackMenu.TAB_EQUIPMENT);
-        int bagWidth = textWidth.applyAsInt(bag);
-        int equipmentWidth = textWidth.applyAsInt(equipment);
-        across = PetScreenLayout.fitsAcross(windowWidth, bagWidth, equipmentWidth);
+        int[] widths = names.stream().mapToInt(textWidth::applyAsInt).toArray();
+        across = PetScreenLayout.fitsAcross(windowWidth, widths);
         if (across) {
-            places = PetScreenLayout.tabsAcross(bagWidth, equipmentWidth);
-            return PetScreenLayout.acrossReach(bagWidth, equipmentWidth);
+            places = PetScreenLayout.tabsAcross(widths);
+            return PetScreenLayout.acrossReach(widths);
         }
-        places = PetScreenLayout.tabs(letters(bag), letters(equipment));
+        places = PetScreenLayout.tabs(names.stream().mapToInt(PetTabs::letters).toArray());
         return PetScreenLayout.TAB_REACH;
     }
 
@@ -90,7 +87,7 @@ final class PetTabs {
     void drawBehind(GuiSurface surface, int left, int top, PetBackpackMenu menu, int mouseX, int mouseY) {
         int open = openTab(menu);
         Rect[] places = areas(left, top);
-        for (int tab = 0; tab < 2; tab++) {
+        for (int tab = 0; tab < places.length; tab++) {
             Rect shown = places[tab];
             int setback = tab == open ? 0 : PetScreenLayout.TAB_SETBACK;
             int fill = tab == open ? UiTheme.PANEL : shown.contains(mouseX, mouseY) ? UiTheme.ACCENT_PALE : UiTheme.SURFACE;
@@ -112,7 +109,7 @@ final class PetTabs {
         surface.fillRect(left, opened.y() + 1, 2, opened.height() - 2, UiTheme.PANEL);
         surface.fillRect(left, opened.y() + 1, 2, 1, UiTheme.HIGHLIGHT);
         surface.fillRect(left, opened.bottom() - 2, 2, 1, UiTheme.HIGHLIGHT);
-        for (int tab = 0; tab < 2; tab++) {
+        for (int tab = 0; tab < places.length; tab++) {
             Rect shown = places[tab];
             boolean isOpen = tab == open;
             int setback = isOpen ? 0 : PetScreenLayout.TAB_SETBACK;
@@ -158,6 +155,6 @@ final class PetTabs {
     }
 
     private static int openTab(PetBackpackMenu menu) {
-        return menu.onEquipmentTab() ? PetBackpackMenu.TAB_EQUIPMENT : PetBackpackMenu.TAB_BAG;
+        return menu.currentTab();
     }
 }

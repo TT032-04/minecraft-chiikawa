@@ -53,11 +53,10 @@ public class PetBackpackScreen extends AbstractContainerScreen<PetBackpackMenu> 
      * the same on both and the screen's own pressing of one is the server's.
      */
     private void openTab(int tab) {
-        boolean equipment = tab == PetBackpackMenu.TAB_EQUIPMENT;
-        if (this.menu.onEquipmentTab() == equipment) {
+        if (this.menu.currentTab() == tab) {
             return;
         }
-        this.menu.showEquipmentTab(equipment);
+        this.menu.showTab(tab);
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, tab);

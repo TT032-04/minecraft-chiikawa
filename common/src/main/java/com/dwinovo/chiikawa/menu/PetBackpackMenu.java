@@ -58,6 +58,8 @@ public class PetBackpackMenu extends AbstractContainerMenu {
     /** What a tab button is pressed with: the bag tab, and the equipment tab. */
     public static final int TAB_BAG = 0;
     public static final int TAB_EQUIPMENT = 1;
+    /** The traits tab: where what the pet is like is shown. It has no slots of its own. */
+    public static final int TAB_TRAITS = 2;
 
     private final AbstractPet pet;
     private final Level level;
@@ -67,6 +69,8 @@ public class PetBackpackMenu extends AbstractContainerMenu {
     private final int armorStart;
     /** Whether the equipment tab is the one open, on this side: the client's and the server's are told the same. */
     private boolean equipmentTab;
+    /** Whether the traits tab is the one open, on this side; then neither the bag's slots nor the armour's are there. */
+    private boolean traitsTab;
     /** Which entity the pet is, fixed when the menu is opened; the client finds the pet in its level by it. */
     private final int petId;
     /** How often the server tells the player who has the menu open what the pet would do next and why it is not at work. */
@@ -223,6 +227,28 @@ public class PetBackpackMenu extends AbstractContainerMenu {
     /** Opens the equipment tab, or the bag tab: the slots of the other are not there, to be seen or pressed. */
     public void showEquipmentTab(boolean equipment) {
         this.equipmentTab = equipment;
+        this.traitsTab = false;
+    }
+
+    /** @return whether the bag tab is the one open: neither the equipment tab nor the traits tab is */
+    public boolean onBagTab() {
+        return !equipmentTab && !traitsTab;
+    }
+
+    /** @return whether the traits tab is the one open */
+    public boolean onTraitsTab() {
+        return traitsTab;
+    }
+
+    /** @return which tab is open: {@link #TAB_BAG}, {@link #TAB_EQUIPMENT} or {@link #TAB_TRAITS} */
+    public int currentTab() {
+        return traitsTab ? TAB_TRAITS : equipmentTab ? TAB_EQUIPMENT : TAB_BAG;
+    }
+
+    /** Opens a tab by its number, as the screen does when a tab is pressed. */
+    public void showTab(int tab) {
+        this.equipmentTab = tab == TAB_EQUIPMENT;
+        this.traitsTab = tab == TAB_TRAITS;
     }
 
     /**
@@ -231,8 +257,8 @@ public class PetBackpackMenu extends AbstractContainerMenu {
      */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == TAB_BAG || id == TAB_EQUIPMENT) {
-            this.equipmentTab = id == TAB_EQUIPMENT;
+        if (id == TAB_BAG || id == TAB_EQUIPMENT || id == TAB_TRAITS) {
+            showTab(id);
             return true;
         }
         return super.clickMenuButton(player, id);
@@ -246,7 +272,7 @@ public class PetBackpackMenu extends AbstractContainerMenu {
 
         @Override
         public boolean isActive() {
-            return !equipmentTab;
+            return onBagTab();
         }
     }
 
@@ -300,7 +326,7 @@ public class PetBackpackMenu extends AbstractContainerMenu {
 
         @Override
         public boolean isActive() {
-            return !equipmentTab;
+            return onBagTab();
         }
 
         @Override
@@ -329,7 +355,7 @@ public class PetBackpackMenu extends AbstractContainerMenu {
         @Override
         public boolean isActive() {
             AbstractPet wearer = pet();
-            return !equipmentTab && wearer != null && wearer.isWearingBag();
+            return onBagTab() && wearer != null && wearer.isWearingBag();
         }
     }
 
