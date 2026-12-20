@@ -5,6 +5,7 @@ import static com.dwinovo.chiikawa.gametest.GameTestKit.settleWorld;
 
 import com.dwinovo.chiikawa.Constants;
 import com.dwinovo.chiikawa.data.ErrandSettingsData;
+import com.dwinovo.chiikawa.data.JobWorkData;
 import com.dwinovo.chiikawa.entity.AbstractPet;
 import com.dwinovo.chiikawa.entity.brain.PetMind;
 import com.dwinovo.chiikawa.entity.brain.errand.ErrandIds;
@@ -161,6 +162,17 @@ public final class ErrandContractGameTests {
         }
         helper.assertTrue(all.equals(new TreeSet<>(ErrandScenarios.ids())),
             "the errands are " + all + " and the ones with a scenario " + ErrandScenarios.ids());
+        helper.succeed();
+    }
+
+    /**
+     * The work of every job is covered, whichever job it is: each errand a job's file names has a scenario, so that a job
+     * added with work nobody wrote a case for fails here, naming the job and the errand, and not in a pet that does it badly.
+     */
+    @GameTest(template = "floor8", batch = BATCH, timeoutTicks = 20)
+    public static void every_jobs_work_has_a_scenario(GameTestHelper helper) {
+        JobWorkData.all().forEach((job, work) -> work.work().forEach(errand -> helper.assertTrue(
+            ErrandScenarios.ids().contains(errand), job + " has " + errand + " in its work and no scenario")));
         helper.succeed();
     }
 

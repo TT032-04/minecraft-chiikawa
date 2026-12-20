@@ -71,7 +71,7 @@ public final class HurlAction implements WorkAction<Duel, ErrandTunings.Ranged> 
     @Override
     public Routine routine(Work<Duel, ErrandTunings.Ranged> work, Duel plan,
             ErrandSettings<ErrandTunings.Ranged> settings) {
-        return Routine.of(fight(plan.foe(), settings.tuning()));
+        return Routine.of(fight(plan.foe(), settings.tuning())).releasing(Fetch::takeBack);
     }
 
     /**

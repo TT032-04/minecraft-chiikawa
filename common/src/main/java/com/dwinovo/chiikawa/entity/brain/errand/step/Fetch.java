@@ -66,8 +66,16 @@ public final class Fetch implements Step {
 
     @Override
     public void release(Handle handle) {
-        AbstractPet pet = LiveHandle.of(handle).pet();
         handle.stopWalking();
+        takeBack(handle);
+    }
+
+    /**
+     * Makes the trident the pet's again if it is still away. For the fight to let go of however it ends, since a fight
+     * that ends in the tick between the throw and the fetch, or between two rounds, never gets to this step's release.
+     */
+    public static void takeBack(Handle handle) {
+        AbstractPet pet = LiveHandle.of(handle).pet();
         if (pet.isTridentAway()) {
             pet.recallTrident();
         }

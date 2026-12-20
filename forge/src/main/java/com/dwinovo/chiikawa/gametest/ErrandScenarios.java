@@ -85,6 +85,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -136,6 +137,13 @@ final class ErrandScenarios {
     private static final BlockPos FOE = new BlockPos(12, STAND, 4);
     private static final BlockPos ARCHER = new BlockPos(3, STAND, 4);
     private static final BlockPos TARGET = new BlockPos(13, STAND, 4);
+    /** Where a lancer stands, and the foe it throws at: further than a jab reaches and well inside a throw. */
+    private static final BlockPos LANCER = new BlockPos(4, STAND, 4);
+    private static final BlockPos THROWN_AT = new BlockPos(12, STAND, 4);
+    /** How many logs the tree of a lumberjack's case has, which is small enough to stand under the yard's ceiling. */
+    private static final int TREE_LOGS = 3;
+    /** How hungry a pet is that is to eat: down in the bar, well under where it eats at. */
+    private static final int HUNGER = 3;
     private static final int ARROWS = 16;
     /** The pocket of a pet's backpack that a spare weapon is put in: the first that is a pocket for things. */
     private static final int SPARE_POCKET = 2;
@@ -229,6 +237,10 @@ final class ErrandScenarios {
         Map.entry(WorkData.RANGED, ErrandScenarios::ranged),
         Map.entry(WorkData.HUNT_MELEE, ErrandScenarios::huntMelee),
         Map.entry(WorkData.HUNT_RANGED, ErrandScenarios::huntRanged),
+        Map.entry(WorkData.THROW, ErrandScenarios::hurl),
+        Map.entry(WorkData.HUNT_THROW, ErrandScenarios::huntHurl),
+        Map.entry(WorkData.FELL, ErrandScenarios::fell),
+        Map.entry(ErrandIds.EAT, ErrandScenarios::eat),
         Map.entry(ErrandIds.DEFEND_SELF, ErrandScenarios::defendSelf),
         Map.entry(ErrandIds.FLEE, ErrandScenarios::flee),
         Map.entry(WorkData.PLAY_MUSIC, ErrandScenarios::playMusic),
@@ -261,7 +273,7 @@ final class ErrandScenarios {
      * these if the reach of what finds its cue is less than a stroll further than where the pet starts.
      */
     private static final Set<ResourceLocation> CUED = Set.of(ErrandIds.PICK_UP_ITEM,
-        WorkData.HARVEST, WorkData.PLANT, WorkData.DELIVER, WorkData.WEED, WorkData.PICK_MUSHROOM,
+        WorkData.HARVEST, WorkData.PLANT, WorkData.DELIVER, WorkData.WEED, WorkData.PICK_MUSHROOM, WorkData.FELL,
         PastimeData.RAIN_SHELTER, CharacterPastimeData.COWER, CharacterPastimeData.SWEETS_STARE);
 
     /** The errands whose scenario is not ready the moment the case starts, and what it waits for. */
@@ -957,6 +969,109 @@ final class ErrandScenarios {
         int left = GameTestKit.count(pet, Items.ARROW);
         return left == ARROWS ? Optional.empty()
             : Optional.of((ARROWS - left) + " arrows are gone from the quiver, though the pet was cut short before it loosed one");
+    }
+
+    /**
+     * A pet with a trident and a zombie across the yard, a throw away and standing where it is, that has hurt the pet. However
+     * the pet is cut short, with the trident in the air and the pet on its way to fetch it included, it has the trident back
+     * in its hand: the errand never leaves the pet holding nothing.
+     */
+    private static Scenario hurl(GameTestHelper helper) {
+        AbstractPet pet = lancer(helper);
+        hurtBy(pet, foe(helper, THROWN_AT));
+        return new Scenario(pet, 4, ran -> tridentInHand(pet));
+    }
+
+    /** The same pet and the same zombie, which has not hurt the pet: a hunt. */
+    private static Scenario huntHurl(GameTestHelper helper) {
+        AbstractPet pet = lancer(helper);
+        foe(helper, THROWN_AT);
+        return new Scenario(pet, 4, ran -> tridentInHand(pet));
+    }
+
+    private static AbstractPet lancer(GameTestHelper helper) {
+        settleWorld(helper.getLevel(), Difficulty.NORMAL, GameTestKit.MIDNIGHT);
+        return GameTestKit.holding(ownedPet(helper, LANCER), Items.TRIDENT);
+    }
+
+    private static Optional<String> tridentInHand(AbstractPet pet) {
+        if (pet.isTridentAway()) {
+            return Optional.of("the trident is still away from the pet, though the pet was cut short");
+        }
+        return pet.getMainHandItem().is(Items.TRIDENT) ? Optional.empty()
+            : Optional.of("the pet has no trident in its hand, though it was cut short and nothing took it");
+    }
+
+    /**
+     * A small tree that grew by itself, leaves nobody placed beside its crown, across the yard from a lumberjack with an axe.
+     * A tree is felled whole or not at all: it stands with every log and the pet has none, or it is down and the pet has the
+     * logs, and never a trunk half taken.
+     */
+    private static Scenario fell(GameTestHelper helper) {
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, false)
+            .setValue(LeavesBlock.DISTANCE, 1);
+        for (int up = 0; up < TREE_LOGS; up++) {
+            helper.setBlock(WORK.above(up), Blocks.OAK_LOG);
+        }
+        helper.setBlock(WORK.above(TREE_LOGS - 1).east(), leaves);
+        helper.setBlock(WORK.above(TREE_LOGS - 2).west(), leaves);
+        AbstractPet pet = GameTestKit.holding(GameTestKit.worker(helper, FARMER), Items.IRON_AXE);
+        return new Scenario(pet, 2, ran -> {
+            int standing = 0;
+            for (int up = 0; up < TREE_LOGS; up++) {
+                if (helper.getBlockState(WORK.above(up)).is(Blocks.OAK_LOG)) {
+                    standing++;
+                }
+            }
+            boolean logs = carries(pet, Items.OAK_LOG);
+            if (standing > 0 && standing < TREE_LOGS) {
+                return Optional.of("the tree was left with " + standing + " of its " + TREE_LOGS + " logs standing");
+            }
+            if (standing == TREE_LOGS && logs) {
+                return Optional.of("the pet has logs, though the tree is still standing whole");
+            }
+            if (standing == 0 && !logs) {
+                return Optional.of("the tree is down, though the pet has no logs");
+            }
+            return Optional.empty();
+        });
+    }
+
+    /**
+     * A hungry pet with money, a shop across the yard and nothing to eat in its bag: it walks to the counter, and buys meals and
+     * eats them. What it paid and what it ate go together: the money is spent and the bar is fuller than it was, or neither.
+     */
+    private static Scenario eat(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(13, STAND, 4), InitBlocks.SHOP.get());
+        AbstractPet pet = GameTestKit.worker(helper, new BlockPos(3, STAND, 4));
+        pet.pockets().stow(new ItemStack(Items.EMERALD, WAGES));
+        hungry(pet, HUNGER);
+        return new Scenario(pet, 2, ran -> {
+            boolean paid = Wallet.count(pet.getBackpack()) < WAGES;
+            boolean fed = pet.foodLevel() > HUNGER;
+            if (paid && !fed) {
+                return Optional.of("money was paid, though the pet is as hungry as it was");
+            }
+            if (fed && !paid) {
+                return Optional.of("the pet was fed, though it paid nothing for it");
+            }
+            return Optional.empty();
+        });
+    }
+
+    /**
+     * Brings the pet's bar down. Nothing in the game does this but time, which takes a minute for a point, so the case
+     * writes the synced value itself, as {@link #lidIsUp} reads a field nothing else can.
+     */
+    @SuppressWarnings("unchecked")
+    private static void hungry(AbstractPet pet, int food) {
+        try {
+            java.lang.reflect.Field key = AbstractPet.class.getDeclaredField("FOOD_LEVEL");
+            key.setAccessible(true);
+            pet.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Integer>) key.get(null), food);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The pet's bar can no longer be written, the case has to be taught where it is now", e);
+        }
     }
 
     /**

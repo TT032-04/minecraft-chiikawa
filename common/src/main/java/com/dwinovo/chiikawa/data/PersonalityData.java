@@ -1,8 +1,10 @@
 package com.dwinovo.chiikawa.data;
 
 import com.dwinovo.chiikawa.entity.anim.PetReaction;
+import com.dwinovo.chiikawa.entity.brain.errand.ErrandCategory;
 import com.dwinovo.chiikawa.entity.brain.errand.ErrandIds;
 import com.dwinovo.chiikawa.entity.brain.errand.view.DayPhase;
+import com.dwinovo.chiikawa.entity.brain.errand.work.Work;
 import com.dwinovo.chiikawa.entity.brain.personality.IdleHabits;
 import com.dwinovo.chiikawa.entity.brain.personality.Personality;
 import com.dwinovo.chiikawa.entity.job.JobIds;
@@ -34,9 +36,16 @@ import net.minecraft.world.level.ItemLike;
  */
 public final class PersonalityData {
     private static final List<ResourceLocation> FARMING = workOf(JobIds.FARMER);
-    private static final List<ResourceLocation> FIGHTING = workOf(JobIds.FENCER, JobIds.ARCHER);
-    /** All the work there is, whoever does it. */
-    private static final List<ResourceLocation> WORK = workOf(JobIds.FARMER, JobIds.FENCER, JobIds.ARCHER, JobIds.MUSICIAN);
+    /**
+     * All the fighting the jobs do, guard duty and hunting alike: whatever errand of a job's work is a combat one, so a
+     * job added to {@link JobWorkData} that fights is weighed as the fencer and the archer are, without being named here.
+     */
+    static final List<ResourceLocation> FIGHTING = combatWork();
+    /**
+     * All the work there is, whoever does it: that of every job in {@link JobWorkData}, so that a job added there is
+     * given the evening's lull as the others have it, without being named here.
+     */
+    static final List<ResourceLocation> WORK = workOf(JobWorkData.all().keySet().toArray(new ResourceLocation[0]));
     /** As the day winds down a pet looks for work a little less, and for something else to do a little more. */
     private static final float EVENING_WORK = 0.8F;
     private static final float EVENING_LEISURE = 1.2F;
@@ -216,7 +225,14 @@ public final class PersonalityData {
 
     /** @return the work of these jobs, as the jobs' data lists it */
     private static List<ResourceLocation> workOf(ResourceLocation... jobs) {
-        return Arrays.stream(jobs).flatMap(job -> JobWorkData.all().get(job).work().stream()).toList();
+        return Arrays.stream(jobs).flatMap(job -> JobWorkData.all().get(job).work().stream()).distinct().toList();
+    }
+
+    /** @return the errands of every job's work that are fighting, once each, as {@link WorkData} says what they are */
+    private static List<ResourceLocation> combatWork() {
+        Map<ResourceLocation, Work<?, ?>> works = WorkData.all();
+        return JobWorkData.all().values().stream().flatMap(job -> job.work().stream()).distinct()
+            .filter(errand -> works.containsKey(errand) && works.get(errand).category() == ErrandCategory.COMBAT).toList();
     }
 
     private static ResourceLocation id(EntityType<?> type) {
