@@ -110,11 +110,21 @@ public interface PetView {
     }
 
     /**
-     * @return whether the pet is hungry and cannot eat: it has no meal in its bag and no shop to buy one at, so what it has
-     *     to do is earn the coin for it
+     * @return whether the pet is hungry and cannot eat, for want of coin: it has no meal in its bag and no shop it can pay a
+     *     meal at, and there is a shop it would eat at if it could, so what it has to do is earn the coin for it. A pet
+     *     with no such shop has nothing to earn for, and is not sent to work by its hunger
      */
     default boolean needsToEarn() {
-        return hungry() && !carriesFood() && foodShop().isEmpty();
+        return hungry() && !carriesFood() && foodShop().isEmpty() && savingForMeal();
+    }
+
+    /**
+     * @return whether there is a shop the pet's area reaches that has a meal on its shelf, at whatever price: the shop the pet
+     *     is earning the coin for, as against a place with no food to buy or none the pet may go to, where earning
+     *     would not feed it. Assumed to be one where nothing says otherwise
+     */
+    default boolean savingForMeal() {
+        return true;
     }
 
     /**

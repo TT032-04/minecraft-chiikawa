@@ -1064,7 +1064,7 @@ final class ErrandScenarios {
      * writes the synced value itself, as {@link #lidIsUp} reads a field nothing else can.
      */
     @SuppressWarnings("unchecked")
-    private static void hungry(AbstractPet pet, int food) {
+    static void hungry(AbstractPet pet, int food) {
         try {
             java.lang.reflect.Field key = AbstractPet.class.getDeclaredField("FOOD_LEVEL");
             key.setAccessible(true);

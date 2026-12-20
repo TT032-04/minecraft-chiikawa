@@ -72,6 +72,8 @@ public final class TestView implements PetView {
     private boolean eager;
     private boolean hungry;
     private boolean carriesFood;
+    private Optional<GlobalPos> foodShop = Optional.empty();
+    private boolean savingForMeal = true;
     private boolean attackCoolingDown;
     private boolean hasArrows;
     private boolean hasSeeds;
@@ -220,6 +222,25 @@ public final class TestView implements PetView {
     public TestView hungryWithMeal() {
         this.hungry = true;
         this.carriesFood = true;
+        return this;
+    }
+
+    /** The pet is hungry and has nothing to eat in its bag. */
+    public TestView hungry() {
+        this.hungry = true;
+        this.carriesFood = false;
+        return this;
+    }
+
+    /** A shop with a meal on its shelf that the pet's money pays for, within the pet's reach. */
+    public TestView foodShop(GlobalPos shop) {
+        this.foodShop = Optional.of(shop);
+        return this;
+    }
+
+    /** There is no shop with a meal on its shelf within reach, whatever the pet has to spend. */
+    public TestView noShopToSaveFor() {
+        this.savingForMeal = false;
         return this;
     }
 
@@ -474,6 +495,16 @@ public final class TestView implements PetView {
     @Override
     public boolean carriesFood() {
         return carriesFood;
+    }
+
+    @Override
+    public Optional<GlobalPos> foodShop() {
+        return foodShop;
+    }
+
+    @Override
+    public boolean savingForMeal() {
+        return savingForMeal;
     }
 
     @Override

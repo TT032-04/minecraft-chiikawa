@@ -283,6 +283,19 @@ public final class LivePetView implements PetView {
     }
 
     @Override
+    public boolean savingForMeal() {
+        Level level = pet.level();
+        return pet.getBrain().getMemory(InitMemory.NEAREST_SHOP.get())
+            .filter(level::isLoaded)
+            .flatMap(pos -> level.getBlockEntity(pos, InitBlockEntities.SHOP.get()))
+            .filter(shop -> Meals.affordable(shop.catalog(), Integer.MAX_VALUE))
+            .map(shop -> GlobalPos.of(level.dimension(), shop.getBlockPos()))
+            // The same reach as the one that eats there: a shop the pet may not go to is no shop to save for.
+            .filter(shop -> anchor().admits(shop, true))
+            .isPresent();
+    }
+
+    @Override
     public Optional<GlobalPos> offeringBoard() {
         return offeringBoard.get();
     }
