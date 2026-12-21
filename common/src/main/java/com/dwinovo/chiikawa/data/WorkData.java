@@ -75,9 +75,10 @@ public final class WorkData {
             // reaps what is ripe without one, and a slip only makes it the work the pet picks first.
             Map.entry(HARVEST, new Work<>(WorkActions.HARVEST_BLOCK, ErrandCategory.WORK, Optional.of(CROP_HARVESTED), List.of(),
                 Optional.of(new WorkTarget.RipeCrop("no_crop")), Optional.empty())),
-            // A lumberjack fells a tree of its own accord, as a farmer reaps a crop, and a logging slip counts the logs.
-            // Only trees that grew by itself: see WorkTarget.Tree.
-            Map.entry(FELL, new Work<>(WorkActions.FELL_TREE, ErrandCategory.WORK, Optional.of(LOG_FELLED), List.of(),
+            // An owned lumberjack fells only on a logging slip, which counts the logs, and otherwise is free to pass the
+            // time; a wild one has no board to answer to and fells of its own accord. Only trees that grew by itself: see WorkTarget.Tree.
+            Map.entry(FELL, new Work<>(WorkActions.FELL_TREE, ErrandCategory.WORK, Optional.of(LOG_FELLED),
+                List.of(WorkRequirement.WILD_OR_SLIP),
                 Optional.of(new WorkTarget.Tree(BlockTags.LOGS, "no_tree")), Optional.empty())),
             Map.entry(PLANT, new Work<>(WorkActions.PLANT_BLOCK, ErrandCategory.WORK, Optional.empty(), List.of(),
                 Optional.of(new WorkTarget.PlantableSoil("no_farmland")), Optional.empty())),

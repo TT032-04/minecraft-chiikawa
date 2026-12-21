@@ -1015,7 +1015,7 @@ final class ErrandScenarios {
         }
         helper.setBlock(WORK.above(TREE_LOGS - 1).east(), leaves);
         helper.setBlock(WORK.above(TREE_LOGS - 2).west(), leaves);
-        AbstractPet pet = GameTestKit.holding(GameTestKit.worker(helper, FARMER), Items.IRON_AXE);
+        AbstractPet pet = GameTestKit.holding(GameTestKit.wildWorker(helper, FARMER), Items.IRON_AXE);
         return new Scenario(pet, 2, ran -> {
             int standing = 0;
             for (int up = 0; up < TREE_LOGS; up++) {

@@ -8,7 +8,7 @@ import static com.dwinovo.chiikawa.gametest.GameTestKit.holding;
 import static com.dwinovo.chiikawa.gametest.GameTestKit.ownedPet;
 import static com.dwinovo.chiikawa.gametest.GameTestKit.settleWorld;
 import static com.dwinovo.chiikawa.gametest.GameTestKit.wildPet;
-import static com.dwinovo.chiikawa.gametest.GameTestKit.worker;
+import static com.dwinovo.chiikawa.gametest.GameTestKit.wildWorker;
 
 import com.dwinovo.chiikawa.Constants;
 import com.dwinovo.chiikawa.data.WorkData;
@@ -102,7 +102,7 @@ public final class LancerLumberjackGameTests {
     public static void a_lumberjack_fells_a_tree_that_grew_by_itself_into_its_bag(GameTestHelper helper) {
         BlockPos foot = new BlockPos(5, STAND, 5);
         grow(helper, foot, false);
-        AbstractPet pet = holding(worker(helper, new BlockPos(2, STAND, 2)), Items.IRON_AXE);
+        AbstractPet pet = holding(wildWorker(helper, new BlockPos(2, STAND, 2)), Items.IRON_AXE);
         GameTestKit.putOff(pet, ErrandIds.WANDER);
 
         helper.succeedWhen(() -> {
@@ -126,7 +126,7 @@ public final class LancerLumberjackGameTests {
             helper.setBlock(pillar.above(up), Blocks.OAK_LOG);
         }
         grow(helper, planted, true);
-        AbstractPet pet = holding(worker(helper, new BlockPos(3, STAND, 6)), Items.IRON_AXE);
+        AbstractPet pet = holding(wildWorker(helper, new BlockPos(3, STAND, 6)), Items.IRON_AXE);
         GameTestKit.putOff(pet, ErrandIds.WANDER);
 
         helper.runAtTickTime(LEAVE_IT_TICKS, () -> {
