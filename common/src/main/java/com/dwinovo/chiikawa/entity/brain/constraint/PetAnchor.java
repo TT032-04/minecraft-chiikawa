@@ -43,6 +43,16 @@ public record PetAnchor(GlobalPos center, double reach, double leash, boolean fo
     }
 
     /**
+     * Whether the pet may set off to fell a tree there. A pet roaming around its home may go for a tree anywhere inside
+     * the leash, since it wanders further than the reach and would otherwise stand beside a tree it never fells. A pet
+     * that follows its owner, is tethered or cannot move keeps to the reach.
+     */
+    public boolean admitsFelling(GlobalPos foot) {
+        boolean roaming = !followsOwner && canMove && leash != UNLEASHED;
+        return admits(foot, !roaming);
+    }
+
+    /**
      * @param pos the pet's position
      * @param teleport how far behind its owner a following pet is fetched
      * @return whether the pet has fallen that far behind the owner it follows

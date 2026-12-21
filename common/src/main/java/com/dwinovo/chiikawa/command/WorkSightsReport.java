@@ -59,7 +59,8 @@ final class WorkSightsReport {
             for (BlockPos pos : remembered.stream().limit(3).toList()) {
                 boolean holds = work.kind().holds(level, pet, pos);
                 boolean resting = WorkSights.resting(pet, work.errand(), pos, now);
-                boolean inReach = anchor.admits(GlobalPos.of(level.dimension(), pos), true);
+                GlobalPos where = GlobalPos.of(level.dimension(), pos);
+                boolean inReach = work.kind() instanceof WorkTarget.Tree ? anchor.admitsFelling(where) : anchor.admits(where, true);
                 lines.add("  " + pos.toShortString() + " " + distance(pos, pet.blockPosition()) + " from the pet, "
                     + (holds ? "still holds" : "no longer holds") + ", " + (resting ? "resting" : "not resting") + ", "
                     + (inReach ? "within reach" : "OUT OF REACH"));
@@ -98,7 +99,7 @@ final class WorkSightsReport {
 
     private static String verdict(ServerLevel level, BlockPos pos, WorkTarget.Tree tree, PetAnchor anchor) {
         BlockPos below = pos.below();
-        String reach = anchor.admits(GlobalPos.of(level.dimension(), pos), true) ? "within reach" : "OUT OF REACH";
+        String reach = anchor.admitsFelling(GlobalPos.of(level.dimension(), pos)) ? "within reach" : "OUT OF REACH";
         if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
             return "not a tree foot: the ground is not solid, " + reach;
         }

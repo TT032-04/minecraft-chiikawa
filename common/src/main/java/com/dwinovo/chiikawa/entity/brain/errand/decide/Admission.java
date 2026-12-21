@@ -9,6 +9,8 @@ import com.dwinovo.chiikawa.entity.brain.errand.Offers;
 import com.dwinovo.chiikawa.entity.brain.errand.Plan;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.RestLedger;
 import com.dwinovo.chiikawa.entity.brain.errand.view.PetView;
+import com.dwinovo.chiikawa.entity.brain.errand.work.WorkErrand;
+import com.dwinovo.chiikawa.entity.brain.errand.work.WorkTarget;
 import com.dwinovo.chiikawa.task.PetTask;
 import java.util.List;
 import java.util.Optional;
@@ -55,8 +57,11 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
         if (unrested.isEmpty()) {
             return out(trace, type, priority, DecisionTrace.RESTING);
         }
+        boolean felling = type instanceof WorkErrand<?, ?> work
+            && work.blocks().filter(WorkTarget.Tree.class::isInstance).isPresent();
         List<Offer<P>> reachable = unrested.stream().filter(offer -> offer.plan().destination(view)
-            .filter(destination -> !view.anchor().admits(destination, true)).isEmpty()).toList();
+            .filter(destination -> !(felling ? view.anchor().admitsFelling(destination)
+                : view.anchor().admits(destination, true))).isEmpty()).toList();
         if (reachable.isEmpty()) {
             return out(trace, type, priority, Check.fail("out_of_reach").reasonKey());
         }

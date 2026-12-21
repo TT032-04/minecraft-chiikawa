@@ -1,6 +1,9 @@
 package com.dwinovo.chiikawa.entity.brain.sensor;
 
 import com.dwinovo.chiikawa.entity.AbstractPet;
+import com.dwinovo.chiikawa.entity.brain.constraint.PetAnchor;
+import com.dwinovo.chiikawa.entity.brain.constraint.PetConstraints;
+import com.dwinovo.chiikawa.entity.brain.constraint.PetOwnership;
 import com.dwinovo.chiikawa.entity.brain.errand.rest.SubjectRests;
 import com.dwinovo.chiikawa.entity.brain.errand.work.WorkErrand;
 import com.dwinovo.chiikawa.entity.brain.errand.work.WorkTarget;
@@ -19,7 +22,7 @@ import net.minecraft.server.level.ServerLevel;
  * says so; only {@link PetWorkSensor} writes the memory.
  *
  * <p>The sensor remembers more than one block for a work, nearest first, the first being the one it chose. What the
- * view shows is the first of them that still is what it was remembered as.
+ * view shows is the first of them that still is what it was remembered as, one the pet may go to before any other.
  */
 public final class WorkSights {
     /**
@@ -62,8 +65,13 @@ public final class WorkSights {
             return Optional.empty();
         }
         long now = level.getGameTime();
-        return remembered(pet, work.errand()).stream()
-            .filter(pos -> work.kind().holds(level, pet, pos) && !resting(pet, work.errand(), pos, now)).findFirst()
-            .map(pos -> GlobalPos.of(level.dimension(), pos));
+        List<GlobalPos> open = remembered(pet, work.errand()).stream()
+            .filter(pos -> work.kind().holds(level, pet, pos) && !resting(pet, work.errand(), pos, now))
+            .map(pos -> GlobalPos.of(level.dimension(), pos)).toList();
+        PetAnchor anchor = PetConstraints.anchorOf(pet, PetOwnership.of(pet));
+        boolean tree = work.kind() instanceof WorkTarget.Tree;
+        // One the pet may go to comes first; with none, the first is still shown, so the pet's mind can say why not.
+        return open.stream().filter(where -> tree ? anchor.admitsFelling(where) : anchor.admits(where, true)).findFirst()
+            .or(() -> open.stream().findFirst());
     }
 }
