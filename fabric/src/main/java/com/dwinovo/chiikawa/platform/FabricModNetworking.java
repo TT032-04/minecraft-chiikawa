@@ -64,6 +64,11 @@ public final class FabricModNetworking {
                 BoardPayloads.BoardFilterPayload payload = BoardPayloads.BoardFilterPayload.read(buffer);
                 server.execute(() -> BoardServerPacketHandler.handleFilter(payload, player));
             });
+        ServerPlayNetworking.registerGlobalReceiver(BoardPayloads.BOARD_ASSIGN,
+            (server, player, handler, buffer, responseSender) -> {
+                BoardPayloads.BoardAssignPayload payload = BoardPayloads.BoardAssignPayload.read(buffer);
+                server.execute(() -> BoardServerPacketHandler.handleAssign(payload, player));
+            });
         ServerPlayNetworking.registerGlobalReceiver(ExamDeskPayloads.EXAM_DESK_SIGN_UP,
             (server, player, handler, buffer, responseSender) -> {
                 ExamDeskPayloads.SignUpPayload payload = ExamDeskPayloads.SignUpPayload.read(buffer);

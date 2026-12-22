@@ -117,6 +117,7 @@ public final class LanguageData {
                     "升到Lv.%1$s：每天%2$s张", "解锁：%s",
                     "已满级", "你有%1$s个%2$s");
             addBoardFilterTranslations(adder, "全部（随机）", "当前：%s", "点击可按职业挑选公告板上的工作。", "更换后，还没人接的工作牌会重新抽取。", "难度：%s", "简单", "普通", "困难", "专家", "新难度：%s");
+            addBoardRosterTranslations(adder, "指定 %1$s/%2$s", "选择可以使用这块公告板的宠物。点击“-”取消指定，点击“+”添加。", "未指定宠物：职业合适的宠物都可以使用。", "只有指定的宠物才能使用这块公告板。", "附近没有可以指定的宠物", "已满（最多%s只）");
             addPetStatusTranslations(adder, "闲着", "背上双肩包或挎包，可以多装10格");
             addPetScreenTranslations(adder,
                     "干劲十足：还剩%s",
@@ -373,6 +374,7 @@ public final class LanguageData {
                     "Lv.%1$sで1日%2$s枚", "新しいお仕事：%s",
                     "最大レベル", "%2$sを%1$s個持っています");
             addBoardFilterTranslations(adder, "すべて（ランダム）", "表示中：%s", "クリックで職業ごとにお仕事を選べます。", "変更すると、まだ誰も受けていないカードが引き直されます。", "難易度：%s", "かんたん", "ふつう", "むずかしい", "達人", "新しい難易度：%s");
+            addBoardRosterTranslations(adder, "指名 %1$s/%2$s", "この掲示板を使うペットを選びます。-で外し、+で追加します。", "指名なし：職業が合うペットなら誰でも使えます。", "指名したペットだけがこの掲示板を使えます。", "近くに指名できる自分のペットがいません", "いっぱいです（最大%s匹）");
             addPetStatusTranslations(adder, "ひま", "リュックかポーチを背負うと、持ち物が10マス増える");
             addPetScreenTranslations(adder,
                     "やる気まんまん：残り%s",
@@ -634,6 +636,7 @@ public final class LanguageData {
                     "No Nv.%1$s: %2$s por dia", "Novo trabalho: %s",
                     "Totalmente melhorado", "Você tem %1$s × %2$s");
             addBoardFilterTranslations(adder, "Todos (aleatório)", "Mostrando: %s", "Clique para escolher as fichas por profissão.", "Ao trocar, as fichas que ninguém pegou são sorteadas de novo.", "Dificuldade: %s", "Fácil", "Normal", "Difícil", "Especialista", "Nova dificuldade: %s");
+            addBoardRosterTranslations(adder, "Pets %1$s/%2$s", "Escolha quais pets podem usar este quadro. Clique em - para remover e em + para adicionar.", "Nenhum pet indicado: qualquer pet da profissão certa pode usar.", "Só os pets indicados podem usar este quadro.", "Nenhum dos seus pets está por perto", "Cheio (até %s pets)");
             addPetStatusTranslations(adder, "Sem fazer nada", "Uma mochila de costas ou uma bolsa adiciona mais dez espaços");
             addPetScreenTranslations(adder,
                     "Com vontade de trabalhar: faltam %s",
@@ -892,6 +895,7 @@ public final class LanguageData {
                     "Lv.%1$s이면 하루 %2$s장", "새 일: %s",
                     "최고 레벨", "%2$s %1$s개 보유");
             addBoardFilterTranslations(adder, "전체 (랜덤)", "보는 일감: %s", "눌러서 직업별로 일감을 골라 볼 수 있어.", "바꾸면 아직 아무도 안 받은 일감이 새로 뽑혀.", "난이도: %s", "쉬움", "보통", "어려움", "전문가", "새 난이도: %s");
+            addBoardRosterTranslations(adder, "지정 %1$s/%2$s", "이 게시판을 쓸 펫을 정해. -는 해제하고, +는 추가해.", "지정한 펫이 없어서 직업이 맞는 펫 누구나 써.", "지정한 펫만 이 게시판을 써.", "근처에 지정할 수 있는 내 펫이 없어", "가득 찼어 (최대 %s마리)");
             addPetStatusTranslations(adder, "한가함", "배낭이나 가방을 메면 10칸이 더 생겨");
             addPetScreenTranslations(adder,
                     "일할 기분: %s 남음",
@@ -1153,6 +1157,7 @@ public final class LanguageData {
                     "At Lv.%1$s: %2$s a day", "New work: %s",
                     "Fully upgraded", "You have %1$s × %2$s");
             addBoardFilterTranslations(adder, "All (random)", "Showing: %s", "Click to pick which job's slips go up.", "Changing it re-rolls slips nobody has taken yet.", "Difficulty: %s", "Easy", "Normal", "Hard", "Expert", "New difficulty: %s");
+            addBoardRosterTranslations(adder, "Pets %1$s/%2$s", "Choose which pets may use this board. Click - to remove a pet, + to add one.", "No pets named: any pet of the right job may use it.", "Only the named pets may use this board.", "None of your pets are nearby", "Full (up to %s pets)");
             addPetStatusTranslations(adder, "Idle", "A rucksack or a pouch adds ten more slots");
             addPetScreenTranslations(adder,
                     "Keen on work: %s left",
@@ -1746,6 +1751,26 @@ public final class LanguageData {
         adder.add("pet_task.chiikawa.melee_hunting.amount", huntingAmount);
         adder.add("pet_task.chiikawa.ranged_hunting", rangedHunting);
         adder.add("pet_task.chiikawa.ranged_hunting.amount", huntingAmount);
+    }
+
+    /**
+     * The board screen's list of the pets a board is set aside for. {@code button} sits in the title bar, with how many are
+     * named and how many can be; the rest is under the cursor and in the list.
+     *
+     * @param hint what the list does
+     * @param modeAll what a board with no pet named is open to
+     * @param modeNamed what a board with pets named is open to
+     * @param noneNearby why the list offers no pet to name
+     * @param full why it offers none when the board has its pets, with how many a board can have in it
+     */
+    private static void addBoardRosterTranslations(Adder adder, String button, String hint, String modeAll, String modeNamed,
+            String noneNearby, String full) {
+        adder.add("screen.chiikawa.labor_board.roster.button", button);
+        adder.add("screen.chiikawa.labor_board.roster.hint", hint);
+        adder.add("screen.chiikawa.labor_board.roster.mode_all", modeAll);
+        adder.add("screen.chiikawa.labor_board.roster.mode_named", modeNamed);
+        adder.add("screen.chiikawa.labor_board.roster.none_nearby", noneNearby);
+        adder.add("screen.chiikawa.labor_board.roster.full", full);
     }
 
     /**

@@ -2,9 +2,12 @@ package com.dwinovo.chiikawa.entity.brain.sensor;
 
 import com.dwinovo.chiikawa.entity.AbstractPet;
 import com.dwinovo.chiikawa.entity.brain.errand.view.DayPhase;
+import com.dwinovo.chiikawa.init.InitBlockEntities;
 import com.dwinovo.chiikawa.init.InitBlocks;
 import com.dwinovo.chiikawa.init.InitMemory;
+import com.dwinovo.chiikawa.task.BoardChoice;
 import com.google.common.collect.ImmutableSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -45,7 +48,7 @@ public class PetPlacesSensor extends Sensor<AbstractPet> {
 
     @Override
     protected void doTick(ServerLevel level, AbstractPet pet) {
-        remember(level, pet, InitBlocks.LABOR_BOARD_POI, InitMemory.NEAREST_BOARD.get());
+        rememberBoard(level, pet);
         remember(level, pet, InitBlocks.SHOP_POI, InitMemory.NEAREST_SHOP.get());
         rememberBed(level, pet);
     }
@@ -73,6 +76,30 @@ public class PetPlacesSensor extends Sensor<AbstractPet> {
     private static boolean reachable(AbstractPet pet, BlockPos bed) {
         Path path = pet.getNavigation().createPath(bed, 1);
         return path != null && path.canReach();
+    }
+
+    /**
+     * Remembers the labor board the pet goes by, out of those within reach of its eye: see {@link BoardChoice}. A board set
+     * aside for the pet comes before one open to all, one with a slip for it before one without, and then the nearest;
+     * a board set aside for other pets is not one it looks at.
+     */
+    private static void rememberBoard(ServerLevel level, AbstractPet pet) {
+        BlockPos from = pet.blockPosition();
+        double reach = (double) SEARCH_RADIUS * SEARCH_RADIUS;
+        List<BoardChoice.Candidate> boards = level.getPoiManager()
+            .findAll(type -> type.is(InitBlocks.LABOR_BOARD_POI), pos -> true, from, SEARCH_RADIUS,
+                PoiManager.Occupancy.ANY)
+            .filter(pos -> pos.distSqr(from) <= reach && level.isLoaded(pos))
+            .map(pos -> level.getBlockEntity(pos, InitBlockEntities.LABOR_BOARD.get())
+                .filter(board -> board.tierFor(pet.getUUID()) != BoardChoice.EXCLUDED)
+                .map(board -> new BoardChoice.Candidate(pos.immutable(), board.tierFor(pet.getUUID()),
+                    board.offersSlipTo(pet), pos.distSqr(from))))
+            .flatMap(Optional::stream)
+            .toList();
+        Brain<AbstractPet> brain = pet.getBrain();
+        BoardChoice.best(boards).ifPresentOrElse(
+            best -> brain.setMemory(InitMemory.NEAREST_BOARD.get(), best.pos()),
+            () -> brain.eraseMemory(InitMemory.NEAREST_BOARD.get()));
     }
 
     private static void remember(ServerLevel level, AbstractPet pet,

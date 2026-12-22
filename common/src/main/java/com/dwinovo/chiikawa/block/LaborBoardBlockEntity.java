@@ -7,7 +7,9 @@ import com.dwinovo.chiikawa.entity.brain.errand.view.LivePetView;
 import com.dwinovo.chiikawa.entity.job.JobWork;
 import com.dwinovo.chiikawa.init.InitBlockEntities;
 import com.dwinovo.chiikawa.network.BoardPayloads;
+import com.dwinovo.chiikawa.task.BoardChoice;
 import com.dwinovo.chiikawa.task.BoardLevels;
+import com.dwinovo.chiikawa.task.BoardRoster;
 import com.dwinovo.chiikawa.task.BoardSlips;
 import com.dwinovo.chiikawa.task.BoardSlot;
 import com.dwinovo.chiikawa.task.PetTask;
@@ -20,10 +22,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
@@ -48,6 +52,8 @@ public class LaborBoardBlockEntity extends BlockEntity {
     static final String LEVEL_TAG = "Level";
     /** Where the job the board is set to is saved; absent while it puts up every job's. */
     private static final String FILTER_TAG = "Filter";
+    /** Where the pets the board is set aside for are saved; absent while it is open to any. */
+    private static final String ROSTER_TAG = "Assigned";
     /** How often a board looks at the clock: a second is soon enough for a plate to go up. */
     private static final int CLOCK_TICKS = 20;
 
@@ -69,6 +75,11 @@ public class LaborBoardBlockEntity extends BlockEntity {
      * the board and kept with it; see {@link #setFilter}.
      */
     private Optional<ResourceLocation> filter = Optional.empty();
+    /**
+     * The pets the board is set aside for, at most {@link BoardRoster#MAX}. While none is named any pet of the right job
+     * may use it; once some are, only they may. Kept with the board, and sent to a player's screen when it is opened.
+     */
+    private BoardRoster roster = BoardRoster.EMPTY;
 
     public LaborBoardBlockEntity(BlockPos pos, BlockState state) {
         super(InitBlockEntities.LABOR_BOARD.get(), pos, state);
@@ -79,6 +90,48 @@ public class LaborBoardBlockEntity extends BlockEntity {
         return Optional.of(pos)
             .filter(at -> at.dimension().equals(level.dimension()) && level.isLoaded(at.pos()))
             .flatMap(at -> level.getBlockEntity(at.pos(), InitBlockEntities.LABOR_BOARD.get()));
+    }
+
+    /** @return the pets the board is set aside for, none while it is open to any */
+    public BoardRoster roster() {
+        return roster;
+    }
+
+    /**
+     * Sets the board aside for one more pet.
+     *
+     * @return whether it was named: false when the board has its four already or names it
+     */
+    public boolean assign(AbstractPet pet) {
+        Optional<BoardRoster> next = roster.with(pet.getUUID(), pet.getDisplayName().getString());
+        if (next.isEmpty()) {
+            return false;
+        }
+        roster = next.get();
+        setChanged();
+        return true;
+    }
+
+    /**
+     * Takes a pet off the board's list; the board is open to any again with the last one gone.
+     *
+     * @return whether the pet was named
+     */
+    public boolean unassign(UUID pet) {
+        if (!roster.has(pet)) {
+            return false;
+        }
+        roster = roster.without(pet);
+        setChanged();
+        return true;
+    }
+
+    /** @return how this board stands for the pet: see {@link BoardChoice} */
+    public int tierFor(UUID pet) {
+        if (!roster.isDesignated()) {
+            return BoardChoice.OPEN;
+        }
+        return roster.has(pet) ? BoardChoice.DESIGNATED : BoardChoice.EXCLUDED;
     }
 
     /** @return whether the board has a slip {@code pet} would take right now */
@@ -226,6 +279,11 @@ public class LaborBoardBlockEntity extends BlockEntity {
     }
 
     private OptionalInt find(AbstractPet pet) {
+        // A board set aside for some pets has nothing for the others, whatever it has up: offering, holding and claiming a
+        // slip all come through here.
+        if (!roster.allows(pet.getUUID())) {
+            return OptionalInt.empty();
+        }
         ServerLevel level = level();
         return BoardSlips.find(today(), pet.getCapabilityId(), pet.getUUID(),
             PetOwnership.of(pet) instanceof PetOwnership.Wild,
@@ -306,6 +364,16 @@ public class LaborBoardBlockEntity extends BlockEntity {
             tag.putInt(LEVEL_TAG, boardLevel);
         }
         filter.ifPresent(job -> tag.putString(FILTER_TAG, job.toString()));
+        if (roster.isDesignated()) {
+            ListTag named = new ListTag();
+            for (BoardRoster.Entry entry : roster.entries()) {
+                CompoundTag pet = new CompoundTag();
+                pet.putUUID("Id", entry.id());
+                pet.putString("Name", entry.name());
+                named.add(pet);
+            }
+            tag.put(ROSTER_TAG, named);
+        }
         tag.put("Slots", SLOTS_CODEC.encodeStart(NbtOps.INSTANCE, slots).getOrThrow(false, Constants.LOG::error));
     }
 
@@ -321,6 +389,14 @@ public class LaborBoardBlockEntity extends BlockEntity {
         filter = tag.contains(FILTER_TAG, Tag.TAG_STRING)
             ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString(FILTER_TAG)))
             : Optional.empty();
+        List<BoardRoster.Entry> named = new ArrayList<>();
+        for (Tag saved : tag.getList(ROSTER_TAG, Tag.TAG_COMPOUND)) {
+            CompoundTag pet = (CompoundTag) saved;
+            if (pet.hasUUID("Id")) {
+                named.add(new BoardRoster.Entry(pet.getUUID("Id"), pet.getString("Name")));
+            }
+        }
+        roster = new BoardRoster(named);
         slots = tag.contains("Slots", Tag.TAG_LIST)
             ? SLOTS_CODEC.parse(NbtOps.INSTANCE, tag.get("Slots")).result().orElse(List.of())
             : List.of();

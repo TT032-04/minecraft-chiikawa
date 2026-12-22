@@ -4,6 +4,7 @@ import com.dwinovo.chiikawa.Constants;
 import com.dwinovo.chiikawa.task.TaskDifficulty;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +14,7 @@ public final class BoardPayloads {
     public static final ResourceLocation BOARD_SLIPS = new ResourceLocation(Constants.MOD_ID, "board_slips");
     public static final ResourceLocation BOARD_UPGRADE = new ResourceLocation(Constants.MOD_ID, "board_upgrade");
     public static final ResourceLocation BOARD_FILTER = new ResourceLocation(Constants.MOD_ID, "board_filter");
+    public static final ResourceLocation BOARD_ASSIGN = new ResourceLocation(Constants.MOD_ID, "board_assign");
 
     private BoardPayloads() {
     }
@@ -51,6 +53,23 @@ public final class BoardPayloads {
     }
 
     /**
+     * A pet as the board's screen lists it.
+     *
+     * @param id the pet's UUID, which the screen sends back to name it or take it off
+     * @param name what it is called
+     */
+    public record PetEntry(UUID id, String name) {
+        public static PetEntry read(FriendlyByteBuf buffer) {
+            return new PetEntry(buffer.readUUID(), buffer.readUtf());
+        }
+
+        public void write(FriendlyByteBuf buffer) {
+            buffer.writeUUID(id);
+            buffer.writeUtf(name);
+        }
+    }
+
+    /**
      * The next level of a board, as its screen offers it. The levels are server data, so the
      * screen is told rather than working it out.
      *
@@ -84,15 +103,19 @@ public final class BoardPayloads {
      * @param next what the level after it costs and gives
      * @param filter the one job the board puts slips up for, or empty when it puts up every job's in turn
      * @param filters the jobs the filter can be set to at this level, in the order the screen lists them
+     * @param assigned the pets the board is set aside for, none while it is open to any
+     * @param nearby the viewer's own pets near the board that could be named, which the screen offers
      */
     public record BoardSlipsPayload(BlockPos board, int level, int daily, NextLevel next, List<SlipView> slips,
-                                    Optional<ResourceLocation> filter, List<ResourceLocation> filters)
+                                    Optional<ResourceLocation> filter, List<ResourceLocation> filters,
+                                    List<PetEntry> assigned, List<PetEntry> nearby)
             implements MusicPayloads.Payload {
         public static BoardSlipsPayload read(FriendlyByteBuf buffer) {
             return new BoardSlipsPayload(buffer.readBlockPos(), buffer.readVarInt(), buffer.readVarInt(),
                 NextLevel.read(buffer), buffer.readList(SlipView::read),
                 buffer.readOptional(FriendlyByteBuf::readResourceLocation),
-                buffer.readList(FriendlyByteBuf::readResourceLocation));
+                buffer.readList(FriendlyByteBuf::readResourceLocation),
+                buffer.readList(PetEntry::read), buffer.readList(PetEntry::read));
         }
 
         @Override
@@ -109,6 +132,8 @@ public final class BoardPayloads {
             buffer.writeCollection(slips, (buf, slip) -> slip.write(buf));
             buffer.writeOptional(filter, FriendlyByteBuf::writeResourceLocation);
             buffer.writeCollection(filters, FriendlyByteBuf::writeResourceLocation);
+            buffer.writeCollection(assigned, (buf, pet) -> pet.write(buf));
+            buffer.writeCollection(nearby, (buf, pet) -> pet.write(buf));
         }
     }
 
@@ -156,6 +181,32 @@ public final class BoardPayloads {
         public void write(FriendlyByteBuf buffer) {
             buffer.writeBlockPos(board);
             buffer.writeOptional(job, FriendlyByteBuf::writeResourceLocation);
+        }
+    }
+
+    /**
+     * A pet named for a board, or taken off it. What it asks is not trusted: the server checks the player is at the board and,
+     * to name a pet, that the pet is theirs and near.
+     *
+     * @param board which board; the server checks the player is still standing at it
+     * @param pet the pet
+     * @param add whether to name it, or to take it off
+     */
+    public record BoardAssignPayload(BlockPos board, UUID pet, boolean add) implements MusicPayloads.Payload {
+        public static BoardAssignPayload read(FriendlyByteBuf buffer) {
+            return new BoardAssignPayload(buffer.readBlockPos(), buffer.readUUID(), buffer.readBoolean());
+        }
+
+        @Override
+        public ResourceLocation id() {
+            return BOARD_ASSIGN;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buffer) {
+            buffer.writeBlockPos(board);
+            buffer.writeUUID(pet);
+            buffer.writeBoolean(add);
         }
     }
 }

@@ -12,6 +12,7 @@ import com.dwinovo.chiikawa.photo.PhotoData;
 import com.dwinovo.chiikawa.photo.PhotoSubject;
 import com.dwinovo.chiikawa.photo.PhotoSystem;
 import com.dwinovo.chiikawa.photo.PhotoUploads;
+import com.dwinovo.chiikawa.task.BoardRoster;
 import com.dwinovo.chiikawa.task.BoardSlot;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -196,7 +197,16 @@ public final class ChiikawaDebugCommand {
         }
         long gameTime = player.serverLevel().getGameTime();
         List<BoardSlot> slots = board.today();
+        BoardRoster roster = board.roster();
         source.sendSuccess(() -> Component.literal("[chiikawa-board] " + slots.size() + " slips today:"), false);
+        source.sendSuccess(() -> Component.literal(" filter: " + board.filter().map(ResourceLocation::toString)
+            .orElse("every job")), false);
+        source.sendSuccess(() -> Component.literal(roster.isDesignated()
+            ? " mode: designated, " + roster.entries().size() + "/" + BoardRoster.MAX + " pets (only these may use it)"
+            : " mode: default, no pets named (any pet of the job may use it)"), false);
+        for (BoardRoster.Entry named : roster.entries()) {
+            source.sendSuccess(() -> Component.literal("  - " + named.name() + " (" + named.id() + ")"), false);
+        }
         for (BoardSlot slot : slots) {
             String state = slot.claim().map(claim -> "taken by " + claim.describe())
                 .orElseGet(() -> slot.reservation().filter(held -> held.until() > gameTime)
