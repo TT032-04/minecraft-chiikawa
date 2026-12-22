@@ -72,6 +72,7 @@ public final class TestView implements PetView {
     private boolean eager;
     private boolean hungry;
     private boolean carriesFood;
+    private boolean wellFed;
     private Optional<GlobalPos> foodShop = Optional.empty();
     private boolean savingForMeal = true;
     private boolean attackCoolingDown;
@@ -226,9 +227,15 @@ public final class TestView implements PetView {
     }
 
     /** The pet is hungry and has nothing to eat in its bag. */
-    public TestView hungry() {
+    public TestView hungryWithNoMeal() {
         this.hungry = true;
         this.carriesFood = false;
+        return this;
+    }
+
+    /** The pet's hunger bar is at the meal target or above. */
+    public TestView wellFedBar() {
+        this.wellFed = true;
         return this;
     }
 
@@ -490,6 +497,11 @@ public final class TestView implements PetView {
     @Override
     public boolean hungry() {
         return hungry;
+    }
+
+    @Override
+    public boolean wellFed() {
+        return wellFed;
     }
 
     @Override

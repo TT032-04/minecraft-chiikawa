@@ -96,11 +96,19 @@ public interface PetView {
     /** @return where its owner is, while the owner is a player in the pet's level */
     Optional<GlobalPos> ownerPos();
 
-    /** @return whether the pet is still in the mood after a proper meal */
+    /**
+     * @return whether the pet is still in the mood after a dish: a treat from its owner or a scene with another pet, see
+     *     {@code AbstractPet#feedDish}. Its own meals do not put it in the mood
+     */
     boolean eager();
 
     /** @return whether the pet is hungry: an owned pet whose hunger bar is down to the hungry line */
     default boolean hungry() {
+        return false;
+    }
+
+    /** @return whether the pet is well fed: an owned pet whose hunger bar is at the meal target or above */
+    default boolean wellFed() {
         return false;
     }
 

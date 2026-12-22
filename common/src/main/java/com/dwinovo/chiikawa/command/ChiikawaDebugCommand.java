@@ -70,6 +70,8 @@ public final class ChiikawaDebugCommand {
                         .executes(context -> showLog(context.getSource()))))
                 .then(Commands.literal("sights")
                     .executes(context -> showSights(context.getSource())))
+                .then(Commands.literal("hunger")
+                    .executes(context -> showHunger(context.getSource())))
                 .then(Commands.literal("board")
                     .executes(context -> showBoard(context.getSource())))
                 .then(Commands.literal("photo")
@@ -142,6 +144,16 @@ public final class ChiikawaDebugCommand {
             source.sendSuccess(() -> line, false);
         }
         return look.trace().lines().size();
+    }
+
+    private static int showHunger(CommandSourceStack source) throws CommandSyntaxException {
+        AbstractPet pet = targetedPet(source);
+        source.sendSuccess(() -> Component.literal("[chiikawa-hunger] ").append(pet.getDisplayName()), false);
+        List<String> lines = HungerReport.of(pet);
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(" " + line), false);
+        }
+        return lines.size();
     }
 
     private static int showSights(CommandSourceStack source) throws CommandSyntaxException {

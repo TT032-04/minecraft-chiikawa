@@ -35,9 +35,10 @@ public final class Decision {
     /** Added to the base score of an errand whose work the pet's slip counts. */
     public static final float TASK_BONUS = 0.2F;
     /**
-     * Added to work while a pet is in the mood after a proper meal. Enough to win against
+     * Added to work while a pet is in the mood after a dish: one its owner gave it, or a scene it played, see
+     * {@code AbstractPet#feedDish}. The meals it eats for its hunger do not put it in the mood. Enough to win against
      * pottering about, not enough to overrule the owner's directive or a slip it carries:
-     * a meal makes a pet keener, not a different pet.
+     * a dish makes a pet keener, not a different pet.
      */
     public static final float EAGER_BONUS = 0.15F;
     /**
@@ -46,6 +47,12 @@ public final class Decision {
      * a hungry pet's first errand, not enough to overrule a directive or a fight.
      */
     public static final float HUNGER_BONUS = 0.2F;
+    /**
+     * Added to wandering, the pastimes and sleeping while a pet is well fed and carries no slip: it takes its ease. It
+     * weighs these against one another only, since they are of a lower priority than work and no score makes up for that;
+     * what keeps a pet off work it needs no slip for is the work's own conditions.
+     */
+    public static final float RELAXED_BONUS = 0.15F;
 
     /**
      * @param errand the errand to start

@@ -1,6 +1,7 @@
 package com.dwinovo.chiikawa.gametest;
 
 import com.dwinovo.chiikawa.data.PastimeData;
+import com.dwinovo.chiikawa.data.WorkData;
 import com.dwinovo.chiikawa.entity.AbstractPet;
 import com.dwinovo.chiikawa.entity.PetDirective;
 import com.dwinovo.chiikawa.entity.brain.errand.Errands;
@@ -10,6 +11,7 @@ import com.dwinovo.chiikawa.init.InitMemory;
 import com.dwinovo.chiikawa.music.MusicTrackStatus;
 import com.dwinovo.chiikawa.music.MusicTrackView;
 import com.dwinovo.chiikawa.music.ServerMusicLibrary;
+import com.dwinovo.chiikawa.task.PetTask;
 import com.dwinovo.chiikawa.voice.PetSpeech;
 import com.dwinovo.chiikawa.voice.PetVoice;
 import com.dwinovo.chiikawa.voice.PetVoices;
@@ -137,6 +139,15 @@ public final class GameTestKit {
     /** A wild pet, for a case about what a pet is rather than what it gets done. */
     static AbstractPet wildPet(GameTestHelper helper, BlockPos rel) {
         return pet(helper, InitEntity.USAGI_PET.get(), rel, false);
+    }
+
+    /**
+     * A logging slip for a lumberjack to fell on, which is the only way an owned pet fells: it is too big to be finished
+     * by what a case does.
+     */
+    static PetTask loggingSlip() {
+        return new PetTask(new ResourceLocation("chiikawa", "logging"), new ResourceLocation("chiikawa", "lumberjack"),
+            WorkData.LOG_FELLED, PetTask.NO_ICON, 64, new ResourceLocation("chiikawa", "pet_task/logging"), 0);
     }
 
     /** A tamed pet, likewise. */

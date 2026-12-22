@@ -1218,6 +1218,14 @@ public class AbstractPet extends TamableAnimal implements RangedAttackMob, Chiik
         return isTame() && food >= 0 && food <= HUNGRY_AT;
     }
 
+    /**
+     * Whether an owned pet is well fed, which is to say its bar is at {@link #MEAL_TARGET} or above: where a meal leaves it,
+     * so that it stays so for a while before it is hungry again. A wild pet, or one not yet seen to, is never.
+     */
+    public boolean isWellFed() {
+        return isTame() && this.entityData.get(FOOD_LEVEL) >= MEAL_TARGET;
+    }
+
     /** @return where the bar stands, in the bands the pet's hunger is told by: full, ordinary, wary, hungry or starving */
     public HungerLevel hungerLevel() {
         return HungerLevel.of(foodLevel());

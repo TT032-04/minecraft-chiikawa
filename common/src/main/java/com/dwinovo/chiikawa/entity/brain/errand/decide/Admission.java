@@ -80,7 +80,8 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
      * @return what the pet makes of the errand: its score, raised by {@link Decision#TASK_BONUS} when the pet's slip
      *         counts its work, by {@link Decision#EAGER_BONUS} when it is work and the pet is keen, and by
      *         {@link Decision#HUNGER_BONUS} when it is a way to earn and the pet is hungry with nothing to eat, weighted
-     *         by the pet's personality for this part of the day
+     *         by the pet's personality for this part of the day; {@link Decision#RELAXED_BONUS} when it is wandering, passing
+     *         the time or sleeping, and the pet is well fed with no slip
      */
     Scored scored(PetView view) {
         boolean carriesSlip = type.workCounter().isPresent() && view.slip().map(PetTask::counter).equals(type.workCounter());
@@ -88,10 +89,13 @@ record Admission<P extends Plan, T>(ErrandType<P, T> type, ErrandSettings<T> set
             && (type.category() == ErrandCategory.WORK || type.category() == ErrandCategory.FORAGE);
         boolean earning = view.needsToEarn() && (type.category() == ErrandCategory.WORK
             || type.category() == ErrandCategory.FORAGE || type.category() == ErrandCategory.TAKE_TASK);
+        boolean relaxed = view.wellFed() && view.slip().isEmpty() && (type.category() == ErrandCategory.WANDER
+            || type.category() == ErrandCategory.PASTIME || type.category() == ErrandCategory.SLEEP);
         float score = (type.score(offers.get(0).plan(), view, settings)
             + (carriesSlip ? Decision.TASK_BONUS : 0.0F)
             + (keen ? Decision.EAGER_BONUS : 0.0F)
-            + (earning ? Decision.HUNGER_BONUS : 0.0F))
+            + (earning ? Decision.HUNGER_BONUS : 0.0F)
+            + (relaxed ? Decision.RELAXED_BONUS : 0.0F))
             * view.personality().multiplier(type.id(), view.phase());
         return new Scored(type.id(), settings.priority(), score, offers.stream().map(Offer::weight).toList());
     }

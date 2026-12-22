@@ -23,6 +23,7 @@ import com.dwinovo.chiikawa.testing.TestErrands;
 import com.dwinovo.chiikawa.testing.TestRests;
 import com.dwinovo.chiikawa.testing.TestTargets;
 import com.dwinovo.chiikawa.testing.TestView;
+import com.dwinovo.chiikawa.task.PetTask;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -116,13 +117,13 @@ class HungerLoopTest {
 
     @Test
     void aHungryPetWithNothingToEatAndMoneyGoesToTheShop() {
-        EatErrand.Meal meal = (EatErrand.Meal) TestErrands.planOf(ErrandIds.EAT, fed().hungry().foodShop(east(5)));
+        EatErrand.Meal meal = (EatErrand.Meal) TestErrands.planOf(ErrandIds.EAT, fed().hungryWithNoMeal().foodShop(east(5)));
         assertEquals(Optional.of(east(5)), meal.shop());
     }
 
     @Test
     void aHungryPetWithNeitherMealNorShopDoesNothingAboutItAndIsNotTakenToTheShop() {
-        TestView view = fed().hungry();
+        TestView view = fed().hungryWithNoMeal();
         assertEquals(List.of(), TestErrands.offers(ErrandIds.EAT, view));
         assertEquals("intent.chiikawa.fail.no_food", verdict(ErrandIds.EAT, view));
     }
@@ -133,22 +134,22 @@ class HungerLoopTest {
         Plan fromBag = TestErrands.planOf(ErrandIds.EAT, withMeal);
         assertTrue(wantsToGoOn(ErrandIds.EAT, fromBag, withMeal));
         assertFalse(wantsToGoOn(ErrandIds.EAT, fromBag, fed()), "a pet that is fed no longer sets about it");
-        assertFalse(wantsToGoOn(ErrandIds.EAT, fromBag, fed().hungry()), "a bag somebody emptied is no way to eat");
+        assertFalse(wantsToGoOn(ErrandIds.EAT, fromBag, fed().hungryWithNoMeal()), "a bag somebody emptied is no way to eat");
 
-        TestView withShop = fed().hungry().foodShop(east(5));
+        TestView withShop = fed().hungryWithNoMeal().foodShop(east(5));
         Plan toShop = TestErrands.planOf(ErrandIds.EAT, withShop);
         assertTrue(wantsToGoOn(ErrandIds.EAT, toShop, withShop));
-        assertFalse(wantsToGoOn(ErrandIds.EAT, toShop, fed().hungry()), "a shop the money no longer pays at is no way to eat");
+        assertFalse(wantsToGoOn(ErrandIds.EAT, toShop, fed().hungryWithNoMeal()), "a shop the money no longer pays at is no way to eat");
     }
 
     // ---- earning ------------------------------------------------------------------
 
     @Test
     void aPetEarnsOnlyForAMealItCannotPayForAtAShopItWouldEatAt() {
-        assertTrue(fed().hungry().needsToEarn(), "hungry, nothing to eat, and a shop to save for");
-        assertFalse(fed().hungry().noShopToSaveFor().needsToEarn(), "no shop with food: earning would not feed it");
+        assertTrue(fed().hungryWithNoMeal().needsToEarn(), "hungry, nothing to eat, and a shop to save for");
+        assertFalse(fed().hungryWithNoMeal().noShopToSaveFor().needsToEarn(), "no shop with food: earning would not feed it");
         assertFalse(fed().hungryWithMeal().needsToEarn(), "it has a meal");
-        assertFalse(fed().hungry().foodShop(east(5)).needsToEarn(), "it can pay for a meal now");
+        assertFalse(fed().hungryWithNoMeal().foodShop(east(5)).needsToEarn(), "it can pay for a meal now");
         assertFalse(fed().needsToEarn(), "it is not hungry");
     }
 
@@ -158,12 +159,39 @@ class HungerLoopTest {
         TestView crop = fed().targets(cropToHarvest());
         float rested = scores(work, crop).get(WorkData.HARVEST);
 
-        assertEquals(rested + Decision.HUNGER_BONUS, scores(work, crop.hungry()).get(WorkData.HARVEST), 1.0E-4F,
+        assertEquals(rested + Decision.HUNGER_BONUS, scores(work, crop.hungryWithNoMeal()).get(WorkData.HARVEST), 1.0E-4F,
             "a hungry pet that cannot eat is keener to work");
         assertEquals(rested, scores(work, crop.noShopToSaveFor()).get(WorkData.HARVEST), 1.0E-4F,
             "with no shop to spend it at, hunger is no reason to work");
         assertEquals(rested, scores(work, fed().targets(cropToHarvest()).hungryWithMeal()).get(WorkData.HARVEST), 1.0E-4F,
             "a pet that has something to eat has nothing to earn");
+    }
+
+    // ---- taking its ease -------------------------------------------------------------
+
+    private static final PetTask SLIP = new PetTask(new ResourceLocation("chiikawa", "weeding"),
+        new ResourceLocation("chiikawa", "farmer"), WorkData.WEED_PULLED, PetTask.NO_ICON, 8,
+        new ResourceLocation("chiikawa", "pet_task/weeding"), 0);
+
+    @Test
+    void aWellFedPetWithNoSlipTakesItsEaseAmongTheThingsItDoesWithIdleTime() {
+        List<ErrandType<?, ?>> idle = offered(ErrandIds.WANDER);
+        float base = scores(idle, fed()).get(ErrandIds.WANDER);
+
+        assertEquals(base + Decision.RELAXED_BONUS, scores(idle, fed().wellFedBar()).get(ErrandIds.WANDER), 1.0E-4F,
+            "a well fed pet with no slip is keener to idle");
+        assertEquals(base, scores(idle, fed().wellFedBar().slip(SLIP)).get(ErrandIds.WANDER), 1.0E-4F,
+            "a pet that carries a slip has no ease to take, however well fed");
+    }
+
+    @Test
+    void beingWellFedLeavesWhatThePetDoesToEarnAloneAndWorkStaysAboveIdling() {
+        List<ErrandType<?, ?>> work = offered(WorkData.HARVEST);
+        TestView crop = fed().targets(cropToHarvest());
+        assertEquals(scores(work, crop).get(WorkData.HARVEST), scores(work, crop.wellFedBar()).get(WorkData.HARVEST), 1.0E-4F,
+            "ease is not taken out of what work scores");
+        assertTrue(ErrandSettings.of(WorkData.HARVEST).orElseThrow().priority() > ErrandSettings.of(ErrandIds.WANDER).orElseThrow()
+            .priority(), "ease only weighs idling against idling: work is a higher priority, whatever the scores");
     }
 
     // ---- what comes first ----------------------------------------------------------
@@ -202,7 +230,7 @@ class HungerLoopTest {
     @Test
     void aHungryPetDoesNotGoShoppingForWhatItFancies() {
         assertEquals(DecisionTrace.STARTABLE, verdict(ErrandIds.SHOP, fed().shopWorthVisiting(east(5))));
-        assertEquals("intent.chiikawa.fail.higher_priority", verdict(ErrandIds.SHOP, fed().hungry().shopWorthVisiting(east(5))));
+        assertEquals("intent.chiikawa.fail.higher_priority", verdict(ErrandIds.SHOP, fed().hungryWithNoMeal().shopWorthVisiting(east(5))));
         assertEquals("intent.chiikawa.fail.higher_priority",
             verdict(ErrandIds.SHOP, fed().hungryWithMeal().shopWorthVisiting(east(5))));
     }
@@ -212,6 +240,6 @@ class HungerLoopTest {
         TestView before = fed().shopWorthVisiting(east(5));
         Plan trip = TestErrands.planOf(ErrandIds.SHOP, before);
         assertTrue(wantsToGoOn(ErrandIds.SHOP, trip, before));
-        assertFalse(wantsToGoOn(ErrandIds.SHOP, trip, fed().hungry().shopWorthVisiting(east(5))));
+        assertFalse(wantsToGoOn(ErrandIds.SHOP, trip, fed().hungryWithNoMeal().shopWorthVisiting(east(5))));
     }
 }

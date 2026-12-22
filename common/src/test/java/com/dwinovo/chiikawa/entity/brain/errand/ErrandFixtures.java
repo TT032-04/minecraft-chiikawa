@@ -20,6 +20,7 @@ import com.dwinovo.chiikawa.testing.TestAnchors;
 import com.dwinovo.chiikawa.testing.TestPhotos;
 import com.dwinovo.chiikawa.testing.TestTags;
 import com.dwinovo.chiikawa.testing.TestTargets;
+import com.dwinovo.chiikawa.task.PetTask;
 import com.dwinovo.chiikawa.testing.TestView;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,11 @@ public final class ErrandFixtures {
         TestTags.bind(Items.CAKE.builtInRegistryHolder(), InitTag.SWEETS);
     }
 
+    /** An owned pet fells on a logging slip, and on no other. */
+    private static final PetTask LOGGING_SLIP = new PetTask(new ResourceLocation("chiikawa", "logging"),
+        new ResourceLocation("chiikawa", "lumberjack"), WorkData.LOG_FELLED, PetTask.NO_ICON, 8,
+        new ResourceLocation("chiikawa", "pet_task/logging"), 0);
+
     private static final Map<ResourceLocation, TestView> BY_ERRAND = Map.ofEntries(
         Map.entry(ErrandIds.FOLLOW_OWNER, TestView.at(east(9), TestAnchors.following(HOME))),
         Map.entry(ErrandIds.STAY, free()),
@@ -66,7 +72,7 @@ public final class ErrandFixtures {
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(new PickableItem(ITEM, east(2)))))),
         Map.entry(WorkData.HARVEST, free().targets(TestTargets.of(Optional.empty(), Optional.of(east(2)), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()))),
-        Map.entry(WorkData.FELL, free().ownership(PetOwnership.WILD).targets(new PerceivedTargets(Optional.empty(), Map.of(WorkData.FELL, east(2)),
+        Map.entry(WorkData.FELL, free().slip(LOGGING_SLIP).targets(new PerceivedTargets(Optional.empty(), Map.of(WorkData.FELL, east(2)),
             Optional.empty()))),
         Map.entry(WorkData.PLANT, free().targets(TestTargets.of(Optional.empty(), Optional.empty(), Optional.of(east(2)),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()))),

@@ -265,6 +265,11 @@ public final class LivePetView implements PetView {
     }
 
     @Override
+    public boolean wellFed() {
+        return pet.isWellFed();
+    }
+
+    @Override
     public boolean carriesFood() {
         return Meals.carried(pet.getBackpack()) > 0;
     }
