@@ -79,6 +79,11 @@ public final class FabricModNetworking {
                 PetPayloads.PetDirectivePayload payload = PetPayloads.PetDirectivePayload.read(buffer);
                 server.execute(() -> PetServerPacketHandler.handleDirective(payload, player));
             });
+        ServerPlayNetworking.registerGlobalReceiver(PetPayloads.PET_NAME,
+            (server, player, handler, buffer, responseSender) -> {
+                PetPayloads.PetNamePayload payload = PetPayloads.PetNamePayload.read(buffer);
+                server.execute(() -> PetServerPacketHandler.handleName(payload, player));
+            });
         ServerPlayNetworking.registerGlobalReceiver(PetPayloads.PET_RULES,
             (server, player, handler, buffer, responseSender) -> {
                 PetPayloads.PetRulesPayload payload = PetPayloads.PetRulesPayload.read(buffer);
@@ -153,6 +158,11 @@ public final class FabricModNetworking {
             (client, handler, buffer, responseSender) -> {
                 PetPayloads.PetGesturePayload payload = PetPayloads.PetGesturePayload.read(buffer);
                 client.execute(() -> ClientPetPacketHandler.handleGesture(payload));
+            });
+        ClientPlayNetworking.registerGlobalReceiver(PetPayloads.PET_NAME_PROMPT,
+            (client, handler, buffer, responseSender) -> {
+                PetPayloads.PetNamePromptPayload payload = PetPayloads.PetNamePromptPayload.read(buffer);
+                client.execute(() -> ClientPetPacketHandler.handleNamePrompt(payload));
             });
         ClientPlayNetworking.registerGlobalReceiver(PetPayloads.PET_OUTLOOK,
             (client, handler, buffer, responseSender) -> {

@@ -45,6 +45,7 @@ public final class BoardServerPacketHandler {
      * @return the board as its screen shows it
      */
     public static BoardPayloads.BoardSlipsPayload view(BlockPos pos, LaborBoardBlockEntity board, ServerPlayer viewer) {
+        board.refreshNames();
         BoardLevels levels = BoardLevels.current();
         int level = board.boardLevel();
         int price = levels.priceAfter(level);

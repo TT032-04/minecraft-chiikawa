@@ -11,6 +11,7 @@ import com.dwinovo.chiikawa.gifting.GiftOccasion;
 import com.dwinovo.chiikawa.platform.Services;
 import com.dwinovo.chiikawa.init.InitItems;
 import com.dwinovo.chiikawa.init.InitTag;
+import com.dwinovo.chiikawa.network.PetPayloads;
 import com.dwinovo.chiikawa.qualification.PetExams;
 import com.dwinovo.chiikawa.shop.Meals;
 import com.dwinovo.chiikawa.shop.Wallet;
@@ -91,6 +92,10 @@ public final class PetInteractHandler {
                 pet.triggerReaction(PetReaction.HAPPY);
                 PetSpeech.say(pet, VoiceMoment.TAME);
                 level.broadcastEntityEvent(pet, (byte) 7);
+                // Its owner is asked what to call it, now that it is theirs.
+                if (player instanceof ServerPlayer owner) {
+                    Services.NETWORK.sendToClient(owner, new PetPayloads.PetNamePromptPayload(pet.getId()));
+                }
             }
             else {
                 pet.triggerReaction(PetReaction.CONFUSED);

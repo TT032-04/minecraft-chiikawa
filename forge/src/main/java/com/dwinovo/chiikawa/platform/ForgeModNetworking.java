@@ -91,6 +91,13 @@ public final class ForgeModNetworking {
                     PetServerPacketHandler.handleDirective(payload, player);
                 }
             });
+        serverbound(PetPayloads.PetNamePayload.class, PetPayloads.PetNamePayload::read,
+            (payload, context) -> {
+                ServerPlayer player = context.getSender();
+                if (player != null) {
+                    PetServerPacketHandler.handleName(payload, player);
+                }
+            });
         serverbound(PetPayloads.PetRulesPayload.class, PetPayloads.PetRulesPayload::read,
             (payload, context) -> {
                 ServerPlayer player = context.getSender();
@@ -142,6 +149,8 @@ public final class ForgeModNetworking {
             (payload, context) -> ClientVoicePacketHandler.handleSpeech(payload));
         clientbound(PetPayloads.PetGesturePayload.class, PetPayloads.PetGesturePayload::read,
             (payload, context) -> ClientPetPacketHandler.handleGesture(payload));
+        clientbound(PetPayloads.PetNamePromptPayload.class, PetPayloads.PetNamePromptPayload::read,
+            (payload, context) -> ClientPetPacketHandler.handleNamePrompt(payload));
         clientbound(PetPayloads.PetOutlookPayload.class, PetPayloads.PetOutlookPayload::read,
             (payload, context) -> ClientPetPacketHandler.handleOutlook(payload));
         clientbound(SettingsPayloads.WorldSettingsPayload.class, SettingsPayloads.WorldSettingsPayload::read,

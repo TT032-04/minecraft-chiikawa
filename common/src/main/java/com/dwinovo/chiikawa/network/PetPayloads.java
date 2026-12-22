@@ -19,8 +19,57 @@ public final class PetPayloads {
     public static final ResourceLocation PET_RULES = new ResourceLocation(Constants.MOD_ID, "pet_rules");
     public static final ResourceLocation PET_GESTURE = new ResourceLocation(Constants.MOD_ID, "pet_gesture");
     public static final ResourceLocation PET_OUTLOOK = new ResourceLocation(Constants.MOD_ID, "pet_outlook");
+    public static final ResourceLocation PET_NAME_PROMPT = new ResourceLocation(Constants.MOD_ID, "pet_name_prompt");
+    public static final ResourceLocation PET_NAME = new ResourceLocation(Constants.MOD_ID, "pet_name");
+    /** The most characters a name sent for a pet may have on the wire; a name of the usual length is a good deal shorter. */
+    private static final int NAME_WIRE_MAX = 64;
 
     private PetPayloads() {
+    }
+
+    /**
+     * Asks the player who has just tamed a pet to name it: opens the naming screen on their game.
+     *
+     * @param pet the pet's entity id
+     */
+    public record PetNamePromptPayload(int pet) implements MusicPayloads.Payload {
+        public static PetNamePromptPayload read(FriendlyByteBuf buffer) {
+            return new PetNamePromptPayload(buffer.readVarInt());
+        }
+
+        @Override
+        public ResourceLocation id() {
+            return PET_NAME_PROMPT;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buffer) {
+            buffer.writeVarInt(pet);
+        }
+    }
+
+    /**
+     * A name typed for a pet. Not trusted: the server checks that the pet is the sender's and within reach, and trims and
+     * limits the name itself.
+     *
+     * @param pet the pet's entity id
+     * @param name what was typed
+     */
+    public record PetNamePayload(int pet, String name) implements MusicPayloads.Payload {
+        public static PetNamePayload read(FriendlyByteBuf buffer) {
+            return new PetNamePayload(buffer.readVarInt(), buffer.readUtf(NAME_WIRE_MAX));
+        }
+
+        @Override
+        public ResourceLocation id() {
+            return PET_NAME;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buffer) {
+            buffer.writeVarInt(pet);
+            buffer.writeUtf(name, NAME_WIRE_MAX);
+        }
     }
 
     /**

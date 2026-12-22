@@ -2,7 +2,10 @@ package com.dwinovo.chiikawa.network;
 
 import com.dwinovo.chiikawa.entity.AbstractPet;
 import com.dwinovo.chiikawa.entity.PetDirective;
+import com.dwinovo.chiikawa.entity.PetNames;
 import com.dwinovo.chiikawa.entity.PetRules;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -34,6 +37,28 @@ public final class PetServerPacketHandler {
         }
         pet.setPetDirective(directive);
         return true;
+    }
+
+    public static void handleName(PetPayloads.PetNamePayload payload, ServerPlayer player) {
+        if (player.level().getEntity(payload.pet()) instanceof AbstractPet pet) {
+            name(player, pet, payload.name());
+        }
+    }
+
+    /**
+     * Gives a pet the name an owner typed, if it is the player's and the player is near enough. The name is the game's own
+     * custom name, so that what is shown over the pet, on a board's list and in the debug output are the one name.
+     * Nothing typed, or only spaces, leaves the pet's name as it is.
+     *
+     * @return whether the pet was named
+     */
+    public static boolean name(ServerPlayer player, AbstractPet pet, String typed) {
+        if (!mayAsk(player, pet)) {
+            return false;
+        }
+        Optional<String> name = PetNames.clean(typed);
+        name.ifPresent(clean -> pet.setCustomName(Component.literal(clean)));
+        return name.isPresent();
     }
 
     public static void handleRules(PetPayloads.PetRulesPayload payload, ServerPlayer player) {

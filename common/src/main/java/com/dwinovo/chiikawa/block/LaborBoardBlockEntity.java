@@ -98,6 +98,23 @@ public class LaborBoardBlockEntity extends BlockEntity {
     }
 
     /**
+     * Brings the names on the roster up to date for the pets that are about: a pet renamed since it was named is listed by
+     * the name it has now. A pet that is not loaded keeps the name it was named with until it is.
+     */
+    public void refreshNames() {
+        ServerLevel world = level();
+        List<BoardRoster.Entry> fresh = roster.entries().stream()
+            .map(entry -> world.getEntity(entry.id()) instanceof AbstractPet pet
+                ? new BoardRoster.Entry(entry.id(), pet.getDisplayName().getString()) : entry)
+            .toList();
+        BoardRoster next = new BoardRoster(fresh);
+        if (!next.equals(roster)) {
+            roster = next;
+            setChanged();
+        }
+    }
+
+    /**
      * Sets the board aside for one more pet.
      *
      * @return whether it was named: false when the board has its four already or names it

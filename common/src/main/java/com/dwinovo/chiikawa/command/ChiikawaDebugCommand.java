@@ -197,6 +197,7 @@ public final class ChiikawaDebugCommand {
         }
         long gameTime = player.serverLevel().getGameTime();
         List<BoardSlot> slots = board.today();
+        board.refreshNames();
         BoardRoster roster = board.roster();
         source.sendSuccess(() -> Component.literal("[chiikawa-board] " + slots.size() + " slips today:"), false);
         source.sendSuccess(() -> Component.literal(" filter: " + board.filter().map(ResourceLocation::toString)
